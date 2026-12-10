@@ -34,7 +34,10 @@ export function RequestRemovalScreen({ finding, onBack, onSend }: Props) {
   const [reasonId, setReasonId] = useState(reasons[0].id);
   const [message, setMessage] = useState(reasons[0].message);
   const [choosingReason, setChoosingReason] = useState(false);
+  // Fictional demo address; the site would reply here.
+  const [replyTo, setReplyTo] = useState('jordan.j@example.com');
   if (!target) return null;
+  const replyToValid = /^\S+@\S+\.\S+$/.test(replyTo.trim());
   const reason = reasons.find(option => option.id === reasonId) ?? reasons[0];
 
   function chooseReason(id: string) {
@@ -119,9 +122,31 @@ export function RequestRemovalScreen({ finding, onBack, onSend }: Props) {
           onChangeText={setMessage}
           style={styles.message}
         />
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Reply to</Text>
+          <TextInput
+            accessibilityLabel="Email address for the site's reply"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            value={replyTo}
+            onChangeText={setReplyTo}
+            style={[styles.box, styles.value]}
+          />
+          <Text style={styles.hint}>
+            {replyToValid
+              ? `${target.site} replies to this address, usually within 30 days. This demo doesn’t send anything.`
+              : 'Enter an email address so the site can confirm the removal.'}
+          </Text>
+        </View>
       </ScrollView>
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <PrimaryButton label="Send removal request" disabled={message.trim().length === 0} onPress={onSend} />
+        <PrimaryButton
+          label="Send removal request"
+          disabled={message.trim().length === 0 || !replyToValid}
+          onPress={onSend}
+        />
       </View>
     </KeyboardAvoidingView>
   );
@@ -160,5 +185,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   actions: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.sm },
+  hint: { color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
   pressed: { opacity: 0.7 },
 });

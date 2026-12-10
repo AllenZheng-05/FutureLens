@@ -12,9 +12,10 @@ type Props = {
   onAllow: (request: DemoScanRequest) => void;
 };
 
+// Facts about the scan, shown as a list rather than option rows (DP5 fix: they looked toggleable).
 const permissions = [
-  'See your posts and tags',
-  'Never post or delete without your OK',
+  'Reads your posts, tags and mentions',
+  'Can’t post, delete or change anything',
 ] as const;
 
 // Figma: Footprint - 3 (76:854). A local demo confirmation, not an OAuth grant.
@@ -58,7 +59,10 @@ export function ScanConfirmationSheet({ visible, accountIds, onCancel, onAllow }
             ]}
           >
             <View accessible={false} style={styles.handle} />
-            <Text accessibilityRole="header" style={styles.title}>Allow read-only access?</Text>
+            <Text accessibilityRole="header" style={styles.title}>Scan these accounts?</Text>
+            <Text style={styles.subtitle}>
+              Future Lens only reads. Changes happen later, and only if you pick an action on an item.
+            </Text>
 
             <View style={styles.permissions}>
               {permissions.map(permission => (
@@ -70,7 +74,7 @@ export function ScanConfirmationSheet({ visible, accountIds, onCancel, onAllow }
             </View>
 
             <View style={styles.allow}>
-              <PrimaryButton label="Allow" disabled={accountIds.length === 0} onPress={allowPreview} />
+              <PrimaryButton label="Start scan" disabled={accountIds.length === 0} onPress={allowPreview} />
             </View>
             <Pressable
               accessibilityRole="button"
@@ -81,7 +85,7 @@ export function ScanConfirmationSheet({ visible, accountIds, onCancel, onAllow }
               <Text style={styles.cancelLabel}>Cancel</Text>
             </Pressable>
             <Text style={styles.demoNote}>
-              Demo only. {accountIds.length} account{accountIds.length === 1 ? '' : 's'}. No real access.
+              Demo: {accountIds.length} sample account{accountIds.length === 1 ? '' : 's'}. No real account is connected.
             </Text>
           </ScrollView>
         </View>
@@ -111,17 +115,10 @@ const styles = StyleSheet.create({
   content: { minHeight: 360, paddingHorizontal: theme.space.lg, paddingTop: theme.space.md },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colors.border, alignSelf: 'center' },
   title: { marginTop: 20, color: theme.colors.ink, fontSize: 17, fontWeight: '600', lineHeight: 24, textAlign: 'center' },
-  permissions: { marginTop: theme.space.xl, gap: theme.space.md },
-  permission: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: theme.space.lg,
-    paddingVertical: 13,
-    backgroundColor: theme.colors.background,
-    borderRadius: 12,
-  },
-  checkmark: { color: theme.colors.inactive, fontSize: 15, lineHeight: 22 },
+  subtitle: { marginTop: theme.space.xs, color: theme.colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  permissions: { marginTop: theme.space.xl, gap: theme.space.sm, paddingHorizontal: theme.space.sm },
+  permission: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  checkmark: { color: theme.colors.lowText, fontSize: 15, fontWeight: '700', lineHeight: 22 },
   permissionLabel: { flex: 1, color: theme.colors.ink, fontSize: 15, lineHeight: 22 },
   allow: { marginTop: theme.space.xl },
   cancel: { minHeight: 44, marginTop: theme.space.sm, alignItems: 'center', justifyContent: 'center' },

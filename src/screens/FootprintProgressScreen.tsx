@@ -35,7 +35,7 @@ export function FootprintProgressScreen({ findings, resolutions, lensGoalIds, on
       <ScrollView contentContainerStyle={styles.content}>
         <View
           accessible
-          accessibilityLabel={`Things worth a look: ${progress.before} before, ${progress.now} now`}
+          accessibilityLabel={`Still out there: ${progress.before} before, ${progress.now} now`}
           style={styles.compare}
         >
           <View style={styles.count}>
@@ -48,7 +48,9 @@ export function FootprintProgressScreen({ findings, resolutions, lensGoalIds, on
             <Text style={styles.countLabel}>Now</Text>
           </View>
         </View>
-        <Text style={styles.note}>Things worth a look that match your goals.</Text>
+        <Text style={styles.note}>
+          Items still out there that matter for your goals, plus every high-risk item. Kept items still count.
+        </Text>
 
         <Text accessibilityRole="header" style={styles.sectionTitle}>What a stranger can find</Text>
         <View style={styles.lines}>

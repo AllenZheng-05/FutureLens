@@ -1,4 +1,5 @@
-import type { DemoFootprintFinding, FindingFilter } from '../types/footprint';
+import { demoAccounts } from './demoAccounts';
+import type { DemoAccountId, DemoFootprintFinding, FindingFilter } from '../types/footprint';
 
 export const findingFilters: readonly { id: FindingFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -8,20 +9,23 @@ export const findingFilters: readonly { id: FindingFilter; label: string }[] = [
   { id: 'directories', label: 'Directories' },
 ];
 
-// Fictional metadata and findings, independent of account selection or analysis.
+// Fictional metadata and findings. Findings with an accountId only appear when that demo
+// account was selected for the scan; the rest come from the open web and always appear.
 export const demoScannedSites = 3;
 
-// The first nine reproduce the screenshot's 3 High / 4 Medium / 2 Low summary.
-// Three additional examples only match other goals, so the goal-match toggle is meaningful.
+// Titles lead with what is exposed so the list can be scanned without opening items
+// (DP5 fix). Some findings only match other goals, so the goal toggle is meaningful.
 // Details for system-post and directory-listing follow Figma (Footprint - 6 and 10).
 export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   {
     id: 'system-post',
-    title: '2021 post: “someone should burn the whole system down”',
+    title: '“Burn the whole system down” in your 2021 post',
     source: 'Your post',
     reason: 'Could be read as a call for violence',
     category: 'posts',
+    accountId: 'public',
     risk: 'high',
+    suggestedAction: 'delete',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
@@ -35,11 +39,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'argument-thread',
-    title: '2020 argument thread with a classmate',
+    title: 'Calling a classmate “clueless” in a 2020 thread',
     source: 'Your post',
-    reason: 'Name-calling a classmate in public replies',
+    reason: 'Reads as bullying without the rest of the thread',
     category: 'posts',
+    accountId: 'public',
     risk: 'high',
+    suggestedAction: 'delete',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
@@ -53,11 +59,12 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'directory-listing',
-    title: 'Directory listing shows your city and age',
+    title: 'Your city and age on a people-search site',
     source: 'Data directory',
     reason: 'Anyone who searches your name sees it',
     category: 'directories',
     risk: 'high',
+    suggestedAction: 'request-removal',
     goalIds: ['public-office'],
     detail: {
       kind: 'listing',
@@ -74,11 +81,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'party-photo',
-    title: 'Party photo tag by @sam.k',
+    title: 'Drinking photo tagged with your name by @sam.k',
     source: 'Tagged by others',
-    reason: 'Drinking photo with your name on it',
+    reason: 'Employers may find it when they search you',
     category: 'tagged',
+    accountId: 'public',
     risk: 'medium',
+    suggestedAction: 'untag',
     goalIds: ['career'],
     detail: {
       kind: 'post',
@@ -92,11 +101,12 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'news-comment',
-    title: '2022 news comment',
+    title: 'Calling voters “idiots” in a 2022 news comment',
     source: 'Mention',
-    reason: 'Heated political comment under your name',
+    reason: 'Shows up in search results for your name',
     category: 'mentions',
     risk: 'medium',
+    suggestedAction: 'ask-removal',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
@@ -111,11 +121,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'public-rant',
-    title: 'Workday rant shared publicly',
+    title: 'Video rant about your old manager',
     source: 'Your post',
-    reason: 'Complains about a former manager',
+    reason: 'Employers may read it as how you talk about a team',
     category: 'posts',
+    accountId: 'video',
     risk: 'medium',
+    suggestedAction: 'private',
     goalIds: ['career'],
     detail: {
       kind: 'post',
@@ -128,11 +140,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'location-tag',
-    title: 'Old group photo with a location tag',
+    title: 'Your old home address in a tagged group photo',
     source: 'Tagged by others',
-    reason: 'Shows where you used to live',
+    reason: 'Public on @lena.r’s profile',
     category: 'tagged',
+    accountId: 'friends',
     risk: 'medium',
+    suggestedAction: 'untag',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
@@ -145,29 +159,32 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'outdated-opinion',
-    title: '2019 post with an outdated opinion',
+    title: '“Student government is a waste of time” in a 2019 post',
     source: 'Your post',
-    reason: 'An opinion you have since changed',
+    reason: 'Contradicts your current role',
     category: 'posts',
+    accountId: 'friends',
     risk: 'low',
+    suggestedAction: 'delete',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
       text: 'student government is a waste of time, nothing ever changes',
       date: 'Sep 2019',
-      visibility: 'Public',
+      visibility: 'Friends',
       whyFlagged: 'Contradicts your current role in student government.',
       quote: 'Student leader once called student government ‘a waste of time’',
-      whereFound: 'Your public profile',
+      whereFound: 'Your friends account · Anyone a friend shares it with',
     },
   },
   {
     id: 'event-recap',
-    title: 'Mention in a community event recap',
+    title: 'Your full name and school in a food-drive recap',
     source: 'Mention',
     reason: 'Positive, but links your name to your school',
     category: 'mentions',
     risk: 'low',
+    suggestedAction: 'keep',
     goalIds: ['public-office'],
     detail: {
       kind: 'post',
@@ -181,11 +198,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'phone-number',
-    title: 'Old post with a visible phone number',
+    title: 'Your phone number in a 2020 textbook sale post',
     source: 'Your post',
-    reason: 'Your phone number is public',
+    reason: 'Anyone can see and save it',
     category: 'posts',
+    accountId: 'public',
     risk: 'high',
+    suggestedAction: 'edit',
     goalIds: ['education'],
     detail: {
       kind: 'post',
@@ -198,11 +217,12 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'hobby-directory',
-    title: 'Public hobby directory profile',
+    title: 'Your email address on a hobby site profile',
     source: 'Data directory',
-    reason: 'Lists your email address',
+    reason: 'Anyone can find and save it',
     category: 'directories',
     risk: 'medium',
+    suggestedAction: 'request-removal',
     goalIds: ['creator'],
     detail: {
       kind: 'listing',
@@ -219,11 +239,13 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
   },
   {
     id: 'weekend-photo',
-    title: 'Tagged photo from a weekend meetup',
+    title: 'Board game night photo tagged by @max.t',
     source: 'Tagged by others',
     reason: 'Casual photo, nothing sensitive',
     category: 'tagged',
+    accountId: 'photos',
     risk: 'low',
+    suggestedAction: 'keep',
     goalIds: ['creator'],
     detail: {
       kind: 'post',
@@ -235,3 +257,17 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     },
   },
 ];
+
+// Findings from the accounts chosen for the scan, plus everything from the open web.
+export function findingsForAccounts(accountIds: readonly DemoAccountId[]) {
+  return demoFootprintFindings.filter(finding => !finding.accountId || accountIds.includes(finding.accountId));
+}
+
+// Card meta line, e.g. "Your post · @jordan.advocates · Mar 2021" or "Data directory · PeopleFinder".
+export function findingSourceLine(finding: DemoFootprintFinding) {
+  const { detail } = finding;
+  const where = detail.kind === 'listing'
+    ? detail.site
+    : demoAccounts.find(account => account.id === finding.accountId)?.subtitle ?? 'Open web';
+  return [finding.source, where, detail.kind === 'post' ? detail.date : undefined].filter(Boolean).join(' · ');
+}

@@ -7,16 +7,19 @@ import type { Tab } from '../components/BottomTabs';
 import { RiskBadge } from '../components/RiskBadge';
 import { TextButton } from '../components/TextButton';
 import { Toggle } from '../components/Toggle';
-import { demoScannedSites, findingFilters } from '../data/demoFootprintFindings';
-import { activeFootprintGoalIds, findingMatchesGoals, groupFindingsByPriority } from '../data/footprintGoals';
+import { findingFilters, findingSourceLine } from '../data/demoFootprintFindings';
+import { activeFootprintGoalIds, findingInGoalView, groupFindingsByPriority } from '../data/footprintGoals';
 import { demoScan } from '../data/demoScan';
-import { resolutionLabels } from '../data/findingActions';
+import { findingActions, isFixedResolution, resolutionLabels } from '../data/findingActions';
 import { theme } from '../theme';
 import type { DemoFootprintFinding, FindingFilter, FindingRisk, Resolution, ResolutionNotice } from '../types/footprint';
 import type { GoalId } from '../types/lens';
 
 type Props = {
+  // Already limited to the scanned accounts plus the open web.
   findings: readonly DemoFootprintFinding[];
+  // Handles of the accounts chosen for the scan, shown in the header.
+  scannedAccounts: readonly string[];
   resolutions: Readonly<Record<string, Resolution>>;
   notice: ResolutionNotice | null;
   // Saved Lens goals; null means no Lens yet, so matches use the preset demo goals.
@@ -32,22 +35,43 @@ type Props = {
 
 const risks: readonly FindingRisk[] = ['high', 'medium', 'low'];
 
+const riskStripes: Record<FindingRisk, string> = {
+  high: theme.colors.highDot,
+  medium: theme.colors.mediumDot,
+  low: theme.colors.lowDot,
+};
+
+function suggestedLabel(finding: DemoFootprintFinding) {
+  return findingActions[finding.category].find(action => action.id === finding.suggestedAction)?.label;
+}
+
+// Titles wrap instead of truncating, and each card names its source and a suggested
+// action, so items can be triaged without opening them (DP5 fixes).
 function FindingCard({ finding, onPress }: { finding: DemoFootprintFinding; onPress: () => void }) {
+  const sourceLine = findingSourceLine(finding);
+  const suggestion = suggestedLabel(finding);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${finding.title}. ${finding.reason}. ${finding.source}. ${finding.risk} risk`}
+      accessibilityLabel={`${finding.risk} risk. ${finding.title}. ${finding.reason}. ${sourceLine}.${suggestion ? ` Suggested: ${suggestion}.` : ''}`}
       accessibilityHint="Opens this item for review"
       onPress={onPress}
       style={({ pressed }) => [styles.finding, pressed && styles.pressed]}
     >
-      <View accessible={false} style={styles.avatar} />
-      <View style={styles.findingText}>
-        <Text numberOfLines={1} style={styles.findingTitle}>{finding.title}</Text>
-        <Text numberOfLines={2} style={styles.findingReason}>{finding.reason}</Text>
-        <Text style={styles.findingSource}>{finding.source}</Text>
+      <View accessible={false} style={[styles.stripe, { backgroundColor: riskStripes[finding.risk] }]} />
+      <View style={styles.findingBody}>
+        <View style={styles.findingTop}>
+          <Text style={styles.findingSource}>{sourceLine}</Text>
+          <RiskBadge risk={finding.risk} compact />
+        </View>
+        <Text style={styles.findingTitle}>{finding.title}</Text>
+        <Text style={styles.findingReason}>{finding.reason}</Text>
+        {suggestion && (
+          <View style={styles.suggestion}>
+            <Text style={styles.suggestionLabel}>Suggested: {suggestion}</Text>
+          </View>
+        )}
       </View>
-      <RiskBadge risk={finding.risk} compact />
     </Pressable>
   );
 }
@@ -58,6 +82,7 @@ function FindingCard({ finding, onPress }: { finding: DemoFootprintFinding; onPr
 // Goal matching compares saved Lens goals with static fixture tags; there is no analysis.
 export function FootprintResultsScreen({
   findings,
+  scannedAccounts,
   resolutions,
   notice,
   lensGoalIds,
@@ -76,31 +101,32 @@ export function FootprintResultsScreen({
   const [showLowPriority, setShowLowPriority] = useState(false);
   const usingPresetGoals = !lensGoalIds || lensGoalIds.length === 0;
   const goalIds = activeFootprintGoalIds(lensGoalIds);
-  const filteredFindings = findings.filter(finding =>
-    (!matchesGoalsOnly || findingMatchesGoals(finding, goalIds))
-    && (category === 'all' || finding.category === category),
-  );
+  const inCategory = findings.filter(finding => category === 'all' || finding.category === category);
+  const filteredFindings = inCategory.filter(finding => !matchesGoalsOnly || findingInGoalView(finding, goalIds));
   const visibleFindings = filteredFindings.filter(finding => !resolutions[finding.id]);
   const resolvedFindings = filteredFindings.filter(finding => resolutions[finding.id]);
+  // Open items the goal toggle is hiding, so the list can say so (DP5 fix).
+  const hiddenByGoals = inCategory.filter(finding => !resolutions[finding.id]).length - visibleFindings.length;
+  const fixedCount = resolvedFindings.filter(finding => isFixedResolution(resolutions[finding.id])).length;
+  const reviewedCount = resolvedFindings.length - fixedCount;
   const groups = groupFindingsByPriority(visibleFindings);
+  const scannedLabel = scannedAccounts.length > 0 ? `${scannedAccounts.join(', ')} and the open web` : 'the open web';
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
         <Text accessibilityRole="header" style={styles.title}>Footprint</Text>
-        <Text style={styles.subtitle}>
-          Demo · Scanned {demoScan.postCount.toLocaleString('en-US')} posts · {demoScannedSites} sites
-        </Text>
+        <Text style={styles.subtitle}>Demo · Scanned just now · {demoScan.postCount.toLocaleString('en-US')} posts</Text>
+        <Text style={styles.subtitle}>From {scannedLabel}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.summary}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.sectionTitle}>
             {visibleFindings.length} {visibleFindings.length === 1 ? 'thing' : 'things'} worth a look
-            {resolvedFindings.length > 0 && (
-              <Text style={styles.resolvedCount}>  {resolvedFindings.length} resolved</Text>
-            )}
+            {fixedCount > 0 && <Text style={styles.resolvedCount}>  · {fixedCount} fixed</Text>}
+            {reviewedCount > 0 && <Text style={styles.resolvedCount}>  · {reviewedCount} reviewed</Text>}
           </Text>
           <View style={styles.summaryCounts}>
             {risks.map(risk => (
@@ -110,6 +136,9 @@ export function FootprintResultsScreen({
               </View>
             ))}
           </View>
+          <Text style={styles.legend}>
+            High: could hurt your goals or safety now. Medium: easy to misread out of context. Low: worth knowing about.
+          </Text>
           {Object.keys(resolutions).length > 0 && (
             <Pressable
               accessibilityRole="button"
@@ -122,6 +151,7 @@ export function FootprintResultsScreen({
           )}
         </View>
 
+        <Text style={styles.filterLabel}>Show</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Finding category" style={styles.filters}>
           {findingFilters.map(filter => (
             <Pressable
@@ -133,7 +163,6 @@ export function FootprintResultsScreen({
               onPress={() => setCategory(filter.id)}
               style={({ pressed }) => [
                 styles.chip,
-                filter.id === 'directories' && styles.directoryChip,
                 category === filter.id && styles.selectedChip,
                 pressed && styles.pressed,
               ]}
@@ -151,9 +180,20 @@ export function FootprintResultsScreen({
         )}
 
         <View style={styles.goalRow}>
-          <Text style={styles.goalLabel}>Matches my goals</Text>
-          <Toggle label="Matches my goals" checked={matchesGoalsOnly} onChange={setMatchesGoalsOnly} />
+          <View style={styles.goalText}>
+            <Text style={styles.goalLabel}>Only items tied to my goals</Text>
+            <Text style={styles.goalHelper}>High-risk items always show.</Text>
+          </View>
+          <Toggle label="Only items tied to my goals" checked={matchesGoalsOnly} onChange={setMatchesGoalsOnly} />
         </View>
+        {matchesGoalsOnly && hiddenByGoals > 0 && (
+          <View style={styles.hiddenNote}>
+            <Text style={styles.hiddenNoteText}>
+              {hiddenByGoals} lower-risk {hiddenByGoals === 1 ? 'item isn’t' : 'items aren’t'} tied to your goals.
+            </Text>
+            <TextButton label="Show all" compact onPress={() => setMatchesGoalsOnly(false)} style={styles.lensPromptButton} />
+          </View>
+        )}
 
         <View style={styles.findings}>
           {groups.map(group => {
@@ -207,19 +247,25 @@ export function FootprintResultsScreen({
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: showResolved }}
-              accessibilityLabel={`Resolved, ${resolvedFindings.length} ${resolvedFindings.length === 1 ? 'item' : 'items'}`}
+              accessibilityLabel={`Reviewed, ${resolvedFindings.length} ${resolvedFindings.length === 1 ? 'item' : 'items'}`}
               onPress={() => setShowResolved(shown => !shown)}
               style={({ pressed }) => [styles.resolvedHeader, pressed && styles.pressed]}
             >
-              <Text style={styles.resolvedTitle}>Resolved ({resolvedFindings.length})</Text>
+              <Text style={styles.resolvedTitle}>Reviewed ({resolvedFindings.length})</Text>
               <Text accessible={false} style={styles.chevron}>{showResolved ? '⌃' : '⌄'}</Text>
             </Pressable>
-            {showResolved && resolvedFindings.map(finding => (
-              <View key={finding.id} style={styles.resolvedRow}>
-                <Text numberOfLines={1} style={styles.resolvedRowTitle}>{finding.title}</Text>
-                <Text style={styles.resolvedRowLabel}>{resolutionLabels[resolutions[finding.id]]}</Text>
-              </View>
-            ))}
+            {showResolved && resolvedFindings.map(finding => {
+              const resolution = resolutions[finding.id];
+              const fixed = isFixedResolution(resolution);
+              return (
+                <View key={finding.id} style={styles.resolvedRow}>
+                  <Text style={styles.resolvedRowTitle}>{finding.title}</Text>
+                  <Text style={[styles.resolvedRowLabel, !fixed && styles.stillOutLabel]}>
+                    {resolutionLabels[resolution]}{fixed ? '' : ' · still out there'}
+                  </Text>
+                </View>
+              );
+            })}
           </View>
         )}
 
@@ -227,7 +273,7 @@ export function FootprintResultsScreen({
           Sample findings only. {usingPresetGoals ? 'Goal matches use sample goals.' : 'Goal matches use your saved Lens.'}
         </Text>
         <Pressable accessibilityRole="button" onPress={onChooseAccounts} style={styles.chooseAccounts}>
-          <Text style={styles.chooseAccountsLabel}>Choose demo accounts again</Text>
+          <Text style={styles.chooseAccountsLabel}>Manage scanned accounts</Text>
         </Pressable>
       </ScrollView>
       {notice && (
@@ -260,14 +306,19 @@ const styles = StyleSheet.create({
   summaryCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.lg, marginTop: theme.space.md },
   riskCount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   count: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  legend: { marginTop: theme.space.sm, color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
+  filterLabel: { marginTop: theme.space.md, color: theme.colors.ink600, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, marginTop: 6 },
   chip: { minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.space.md, paddingVertical: 9, backgroundColor: theme.colors.chipFill, borderRadius: theme.radius.chip },
-  directoryChip: { width: 168 },
   selectedChip: { backgroundColor: theme.colors.primary },
   chipLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   selectedChipLabel: { color: theme.colors.surface },
   goalRow: { minHeight: 48, marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingVertical: 1, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.accountBorder, borderRadius: theme.radius.card },
-  goalLabel: { flex: 1, color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  goalText: { flex: 1, paddingVertical: theme.space.sm },
+  goalLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  goalHelper: { color: theme.colors.muted, fontSize: 12, lineHeight: 16 },
+  hiddenNote: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.sm, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.xs, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
+  hiddenNoteText: { flexShrink: 1, color: theme.colors.ink600, fontSize: 13, lineHeight: 18 },
   lensPrompt: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.sm, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.xs, borderRadius: theme.radius.card, backgroundColor: theme.colors.chipFill },
   lensPromptText: { flexShrink: 1, color: theme.colors.ink, fontSize: 13, lineHeight: 18 },
   lensPromptButton: { minHeight: 44 },
@@ -276,12 +327,15 @@ const styles = StyleSheet.create({
   groupHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   groupCount: { color: theme.colors.muted, fontWeight: '400' },
-  finding: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingVertical: 15, borderWidth: 1, borderColor: theme.colors.accountBorder, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
-  avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: theme.colors.avatarFill },
-  findingText: { flex: 1, minWidth: 0, gap: 2 },
+  finding: { minHeight: 72, flexDirection: 'row', overflow: 'hidden', borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
+  stripe: { width: 5 },
+  findingBody: { flex: 1, minWidth: 0, gap: theme.space.xs, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
+  findingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
   findingTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   findingReason: { color: theme.colors.ink600, fontSize: 13, lineHeight: 18 },
-  findingSource: { color: theme.colors.accountMuted, fontSize: 12, lineHeight: 16 },
+  findingSource: { flexShrink: 1, color: theme.colors.accountMuted, fontSize: 12, lineHeight: 16 },
+  suggestion: { alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: theme.colors.chipFill },
+  suggestionLabel: { color: theme.colors.primary, fontSize: 12, fontWeight: '600', lineHeight: 16 },
   progressLink: { minHeight: 44, justifyContent: 'center', marginTop: theme.space.xs },
   progressLinkLabel: { color: theme.colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   resolvedCount: { color: theme.colors.muted, fontSize: 13, fontWeight: '400' },
@@ -292,6 +346,7 @@ const styles = StyleSheet.create({
   resolvedRow: { gap: 2, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, borderTopWidth: 1, borderTopColor: theme.colors.border, backgroundColor: theme.colors.surface },
   resolvedRowTitle: { color: theme.colors.ink600, fontSize: 15, lineHeight: 20 },
   resolvedRowLabel: { color: theme.colors.lowText, fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  stillOutLabel: { color: theme.colors.mediumText },
   notice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: theme.space.md, marginHorizontal: theme.space.lg, marginBottom: theme.space.sm, paddingHorizontal: theme.space.lg, borderRadius: 12, backgroundColor: theme.colors.ink },
   noticeLabel: { flex: 1, color: theme.colors.surface, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   undo: { minHeight: 44, justifyContent: 'center' },

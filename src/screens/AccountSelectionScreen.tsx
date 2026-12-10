@@ -42,8 +42,8 @@ export function AccountSelectionScreen({ onBack, onContinue }: Props) {
       <BackHeader title="Choose accounts to scan" onBack={onBack} backLabel="Back to Footprint" />
 
       <ScrollView contentContainerStyle={styles.content}>
-        {demoAccounts.map(account => (
-          <View key={account.id} style={[styles.account, !account.available && styles.unavailable]}>
+        {demoAccounts.filter(account => account.available).map(account => (
+          <View key={account.id} style={styles.account}>
             <Image
               accessible={false}
               source={require('../../assets/icons/account-avatar.png')}
@@ -62,6 +62,15 @@ export function AccountSelectionScreen({ onBack, onContinue }: Props) {
           </View>
         ))}
         <Text style={styles.demoNote}>Demo accounts. No real accounts are connected.</Text>
+
+        {/* Not selectable yet, so kept apart from the real choices (DP5 fix). */}
+        <Text accessibilityRole="header" style={styles.sectionLabel}>Coming soon</Text>
+        {[...demoAccounts.filter(account => !account.available).map(account => account.label), 'Add another account'].map(label => (
+          <View key={label} accessible accessibilityLabel={`${label}, coming soon`} style={styles.comingSoon}>
+            <Text style={styles.comingSoonLabel}>{label}</Text>
+            <Text style={styles.comingSoonTag}>Coming soon</Text>
+          </View>
+        ))}
       </ScrollView>
 
       <View style={[styles.action, { paddingBottom: Math.max(insets.bottom, 16) + 48 }]}>
@@ -95,7 +104,20 @@ const styles = StyleSheet.create({
   accountText: { flex: 1, minWidth: 0, gap: 2 },
   accountLabel: { color: theme.colors.accountInk, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   accountSubtitle: { color: theme.colors.accountMuted, fontSize: 13, lineHeight: 18 },
-  unavailable: { opacity: 0.5 },
+  sectionLabel: { marginTop: theme.space.md, color: theme.colors.ink600, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  comingSoon: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.space.lg,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: theme.colors.accountBorder,
+    borderRadius: theme.radius.card,
+  },
+  comingSoonLabel: { color: theme.colors.accountMuted, fontSize: 15, lineHeight: 20 },
+  comingSoonTag: { color: theme.colors.accountMuted, fontSize: 12, lineHeight: 16 },
   demoNote: { marginTop: theme.space.xs, color: theme.colors.accountMuted, fontSize: 13, lineHeight: 18 },
   action: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.sm, gap: theme.space.sm },
   validation: { color: theme.colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },

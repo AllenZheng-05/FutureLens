@@ -4,7 +4,6 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 
 import type { Tab } from './src/components/BottomTabs';
 import { DeleteConfirmDialog } from './src/components/DeleteConfirmDialog';
-import { FindingActionSheet } from './src/components/FindingActionSheet';
 import { PostAnywayDialog } from './src/components/PostAnywayDialog';
 import { ScanConfirmationSheet } from './src/components/ScanConfirmationSheet';
 import { AccountSelectionScreen } from './src/screens/AccountSelectionScreen';
@@ -29,7 +28,8 @@ import { MultiSelectStepScreen } from './src/screens/MultiSelectStepScreen';
 import { ScanProgressScreen } from './src/screens/ScanProgressScreen';
 import { SharingRulesScreen } from './src/screens/SharingRulesScreen';
 import { theme } from './src/theme';
-import { demoFootprintFindings } from './src/data/demoFootprintFindings';
+import { demoAccounts } from './src/data/demoAccounts';
+import { demoFootprintFindings, findingsForAccounts } from './src/data/demoFootprintFindings';
 import { immediateResolutions, resolutionLabels } from './src/data/findingActions';
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
 import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
@@ -100,7 +100,6 @@ export default function App() {
   const [savedLens, setSavedLens] = useState<SavedLens | null>(null);
   const [footprintPage, setFootprintPage] = useState<FootprintPage>('intro');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
-  const [showActionSheet, setShowActionSheet] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   // How each reviewed finding was handled, for this session only. Nothing is posted or deleted.
   const [resolutions, setResolutions] = useState<Readonly<Record<string, Resolution>>>({});
@@ -108,6 +107,8 @@ export default function App() {
   const [resolutionNotice, setResolutionNotice] = useState<ResolutionNotice | null>(null);
   const [scanAccountIds, setScanAccountIds] = useState<readonly DemoAccountId[]>([]);
   const [showScanConfirmation, setShowScanConfirmation] = useState(false);
+  // After the first confirmed scan, rescans skip the explainer sheet (DP5 fix).
+  const [scanConfirmed, setScanConfirmed] = useState(false);
   const showingFootprint = activeTab === 'Footprint' && footprintPage === 'intro';
   const showingAccounts = activeTab === 'Footprint' && footprintPage === 'accounts';
   const showingScan = activeTab === 'Footprint' && footprintPage === 'scan';
@@ -117,6 +118,11 @@ export default function App() {
   const showingRequestRemoval = activeTab === 'Footprint' && footprintPage === 'removal';
   const showingProgress = activeTab === 'Footprint' && footprintPage === 'progress';
   const selectedFinding = demoFootprintFindings.find(finding => finding.id === selectedFindingId);
+  // Results only include findings from the scanned accounts (plus the open web).
+  const scannedFindings = findingsForAccounts(scanAccountIds);
+  const scannedAccountHandles = demoAccounts
+    .filter(account => scanAccountIds.includes(account.id))
+    .map(account => account.subtitle);
   const showingMyLens = activeTab === 'My Lens' && lensPage === 'intro';
   const showingGoals = activeTab === 'My Lens' && lensPage === 'goals';
   const showingPerspectives = activeTab === 'My Lens' && lensPage === 'perspectives';
@@ -150,7 +156,6 @@ export default function App() {
     if (!availableTabs.includes(tab)) return;
     Keyboard.dismiss();
     setShowScanConfirmation(false);
-    setShowActionSheet(false);
     setShowDeleteConfirm(false);
     setShowPostAnywayConfirm(false);
     if (tab === 'Footprint' && !footprintReviewPages.includes(footprintPage)) setFootprintPage('intro');
@@ -223,6 +228,10 @@ export default function App() {
 
   function confirmSelectedAccounts(accountIds: readonly DemoAccountId[]) {
     if (accountIds.length === 0) return;
+    if (scanConfirmed) {
+      startDemoScan({ accountIds, access: 'read-only' });
+      return;
+    }
     setScanAccountIds([...accountIds]);
     setShowScanConfirmation(true);
   }
@@ -230,6 +239,7 @@ export default function App() {
   function startDemoScan(request: DemoScanRequest) {
     if (request.accountIds.length === 0) return;
     setShowScanConfirmation(false);
+    setScanConfirmed(true);
     setScanAccountIds([...request.accountIds]);
     setFootprintPage('scan');
   }
@@ -246,7 +256,6 @@ export default function App() {
     const findingId = selectedFindingId;
     setResolutions(current => ({ ...current, [findingId]: resolution }));
     setResolutionNotice({ findingId, resolution });
-    setShowActionSheet(false);
     setShowDeleteConfirm(false);
     setFootprintPage('results');
     // The results page's live region covers Android; iOS needs an explicit announcement.
@@ -270,7 +279,6 @@ export default function App() {
   }
 
   function chooseFindingAction(action: FindingAction) {
-    setShowActionSheet(false);
     if (action === 'delete') {
       setShowDeleteConfirm(true);
       return;
@@ -372,8 +380,6 @@ export default function App() {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (showScanConfirmation) {
         setShowScanConfirmation(false);
-      } else if (showActionSheet) {
-        setShowActionSheet(false);
       } else if (showDeleteConfirm) {
         setShowDeleteConfirm(false);
       } else if (showPostAnywayConfirm) {
@@ -400,7 +406,7 @@ export default function App() {
       return true;
     });
     return () => subscription.remove();
-  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showActionSheet, showDeleteConfirm, showPostAnywayConfirm]);
+  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showDeleteConfirm, showPostAnywayConfirm]);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -510,7 +516,8 @@ export default function App() {
           importantForAccessibility={showingResults ? 'auto' : 'no-hide-descendants'}
         >
           <FootprintResultsScreen
-            findings={demoFootprintFindings}
+            findings={scannedFindings}
+            scannedAccounts={scannedAccountHandles}
             resolutions={resolutions}
             notice={resolutionNotice}
             lensGoalIds={savedLens?.goalIds ?? null}
@@ -535,8 +542,8 @@ export default function App() {
             finding={selectedFinding}
             lensGoalIds={savedLens?.goalIds ?? null}
             onBack={() => setFootprintPage('results')}
-            onChooseAction={() => setShowActionSheet(true)}
-            onKeep={() => resolveSelectedFinding('kept')}
+            onChooseAction={chooseFindingAction}
+            onDismiss={() => resolveSelectedFinding('dismissed')}
           />
         </View>
         <View
@@ -571,7 +578,7 @@ export default function App() {
           importantForAccessibility={showingProgress ? 'auto' : 'no-hide-descendants'}
         >
           <FootprintProgressScreen
-            findings={demoFootprintFindings}
+            findings={scannedFindings}
             resolutions={resolutions}
             lensGoalIds={savedLens?.goalIds ?? null}
             onBack={() => setFootprintPage('results')}
@@ -716,12 +723,6 @@ export default function App() {
         accountIds={scanAccountIds}
         onCancel={() => setShowScanConfirmation(false)}
         onAllow={startDemoScan}
-      />
-      <FindingActionSheet
-        visible={showActionSheet && showingFindingDetail}
-        finding={selectedFinding}
-        onSelect={chooseFindingAction}
-        onCancel={() => setShowActionSheet(false)}
       />
       <PostAnywayDialog
         visible={showPostAnywayConfirm && showingCheckReading}

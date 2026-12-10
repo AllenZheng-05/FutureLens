@@ -1,5 +1,5 @@
-
-import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabs } from '../components/BottomTabs';
@@ -12,6 +12,15 @@ type Props = {
   onTabPress: (tab: Tab) => void;
   availableTabs: readonly Tab[];
 };
+
+// Answers "what does this scan, and what happens to my data?" before anything is connected (DP5 fix).
+const scanFacts = [
+  'Your posts, tags and mentions on the accounts you pick',
+  'People-search sites and news comments that use your name',
+  'Read-only: nothing is posted, deleted or changed unless you choose an action',
+  'Each finding is rated against the goals in My Lens',
+  'This demo uses sample accounts and keeps everything on your phone',
+] as const;
 
 // Decorative fingerprint illustration.
 function FootprintIllustration() {
@@ -51,6 +60,7 @@ function FootprintIllustration() {
 // Figma: Footprint - 1 (60:676). Connection and scan logic live outside this page.
 export function FootprintScreen({ onConnectAccounts, onTabPress, availableTabs }: Props) {
   const insets = useSafeAreaInsets();
+  const [showScanFacts, setShowScanFacts] = useState(false);
 
   return (
     <View style={styles.screen}>
@@ -64,8 +74,27 @@ export function FootprintScreen({ onConnectAccounts, onTabPress, availableTabs }
         <FootprintIllustration />
 
         <Text style={styles.description}>
-          Footprint Lens scans your accounts and the open web, then helps you clean up.
+          Footprint checks your accounts and the open web for posts that could hurt your goals, then helps you clean them up.
         </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showScanFacts }}
+          onPress={() => setShowScanFacts(shown => !shown)}
+          style={({ pressed }) => [styles.factsToggle, pressed && styles.pressed]}
+        >
+          <Text style={styles.factsToggleLabel}>What we scan and why {showScanFacts ? '⌃' : '⌄'}</Text>
+        </Pressable>
+        {showScanFacts && (
+          <View style={styles.facts}>
+            {scanFacts.map(fact => (
+              <View key={fact} style={styles.fact}>
+                <Text accessible={false} style={styles.factMark}>✓</Text>
+                <Text style={styles.factLabel}>{fact}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
 
       <View style={styles.action}>
@@ -112,11 +141,27 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 320,
     color: theme.colors.ink,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: '600',
-    lineHeight: 30,
+    lineHeight: 26,
     textAlign: 'center',
   },
+  factsToggle: { minHeight: 44, justifyContent: 'center', marginTop: theme.space.sm },
+  factsToggleLabel: { color: theme.colors.primary, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  facts: {
+    width: '100%',
+    maxWidth: 340,
+    gap: theme.space.sm,
+    padding: theme.space.lg,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.card,
+  },
+  fact: { flexDirection: 'row', gap: theme.space.sm },
+  factMark: { color: theme.colors.lowText, fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  factLabel: { flex: 1, color: theme.colors.ink600, fontSize: 14, lineHeight: 20 },
+  pressed: { opacity: 0.7 },
   action: {
     paddingHorizontal: theme.space.xl,
     paddingTop: theme.space.sm,
