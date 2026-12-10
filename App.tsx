@@ -34,6 +34,7 @@ import { immediateResolutions, resolutionLabels } from './src/data/findingAction
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
 import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
 import { buildPostCheckResult } from './src/data/postCheckResults';
+import { readerGroupName } from './src/data/readerGroups';
 import type { CheckPostRequest, CheckRisk, FixKind, FixOption } from './src/types/checkPost';
 import { checkRiskRank } from './src/types/checkPost';
 import type { DemoAccountId, DemoScanRequest, FindingAction, Resolution, ResolutionNotice } from './src/types/footprint';
@@ -148,9 +149,12 @@ export default function App() {
       )
     : 'low';
   // Readers rated medium or high, named in the Continue without changes dialog.
-  const concernCount = checkResult
-    ? checkResult.readers.filter(reader => reader.risk !== 'low').length
-    : 0;
+  const concernNames = checkResult
+    ? [...checkResult.readers]
+        .filter(reader => reader.risk !== 'low')
+        .sort((a, b) => checkRiskRank[b.risk] - checkRiskRank[a.risk])
+        .map(readerGroupName)
+    : [];
 
   function changeTab(tab: Tab) {
     if (!availableTabs.includes(tab)) return;
@@ -173,7 +177,7 @@ export default function App() {
 
   // Continue without changes asks first when any reader could take the draft the wrong way.
   function requestContinueUnchanged() {
-    if (concernCount > 0) {
+    if (concernNames.length > 0) {
       setShowContinueConfirm(true);
     } else {
       continueUnchanged();
@@ -726,7 +730,7 @@ export default function App() {
       />
       <ContinueUnchangedDialog
         visible={showContinueConfirm && showingCheckReading}
-        concernCount={concernCount}
+        concernNames={concernNames}
         onCancel={() => setShowContinueConfirm(false)}
         onContinueUnchanged={continueUnchanged}
       />

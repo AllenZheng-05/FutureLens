@@ -1,11 +1,12 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { joinGroupNames } from '../data/readerGroups';
 import { theme } from '../theme';
 
 type Props = {
   visible: boolean;
-  // Readers rated medium or high on the checked draft.
-  concernCount: number;
+  // Sentence names of the readers rated medium or high, worst first.
+  concernNames: readonly string[];
   onCancel: () => void;
   onContinueUnchanged: () => void;
 };
@@ -13,7 +14,9 @@ type Props = {
 // Figma: Check - 5a. Confirms keeping the draft unchanged when some readers could
 // misread it. DP6 (C12): renamed from "Post anyway", which sounded like it
 // publishes. Future Lens never posts; this only moves on to Ready to share.
-export function ContinueUnchangedDialog({ visible, concernCount, onCancel, onContinueUnchanged }: Props) {
+// DP6 (C14): names the groups ("Employers and No-context readers") instead of
+// a bare count ("2 readers"), so the choice is concrete.
+export function ContinueUnchangedDialog({ visible, concernNames, onCancel, onContinueUnchanged }: Props) {
   if (!visible) return null;
 
   return (
@@ -40,7 +43,7 @@ export function ContinueUnchangedDialog({ visible, concernCount, onCancel, onCon
         >
           <Text accessibilityRole="header" style={styles.title}>Continue without changes?</Text>
           <Text style={styles.body}>
-            {concernCount} {concernCount === 1 ? 'reader' : 'readers'} could take this the wrong way. It’s your call.
+            {joinGroupNames(concernNames)} may misread this. It’s your call.
           </Text>
           <Text style={styles.note}>Future Lens won’t post anything. You copy it and post it yourself.</Text>
           <View style={styles.buttons}>
