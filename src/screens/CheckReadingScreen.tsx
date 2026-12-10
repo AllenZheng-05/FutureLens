@@ -6,6 +6,7 @@ import { FixActionSheet } from '../components/FixActionSheet';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { SecondaryButton } from '../components/SecondaryButton';
+import { TextButton } from '../components/TextButton';
 import { theme } from '../theme';
 import type { CheckPostRequest, FixKind, PostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
@@ -20,6 +21,9 @@ type Props = {
   onBack: () => void;
   onContinueUnchanged: () => void;
   onChooseFix: (kind: FixKind) => void;
+  // True when the saved Lens differs from the snapshot this check used.
+  lensChanged?: boolean;
+  onCheckAgain?: () => void;
 };
 
 const riskRank = checkRiskRank;
@@ -28,6 +32,7 @@ const riskRank = checkRiskRank;
 // inline (instead of Check - 5b1's popup), plus the dashed draft preview.
 export function CheckReadingScreen({
   request, result, lensNote, privateHint, onBack, onContinueUnchanged, onChooseFix,
+  lensChanged = false, onCheckAgain,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string>(
     // Open on the reader with the biggest concern.
@@ -41,6 +46,22 @@ export function CheckReadingScreen({
       <BackHeader title="How this could be read" onBack={onBack} backLabel="Back to draft" />
 
       <ScrollView contentContainerStyle={styles.content}>
+        {/* DP6 (C16): results keep the Lens from check time so they don't
+            shift mid-review; this banner says when that Lens is out of date. */}
+        {lensChanged && (
+          <View accessibilityLiveRegion="polite" style={styles.staleBanner}>
+            <Text style={styles.staleText}>Your Lens changed since this check.</Text>
+            {onCheckAgain && (
+              <TextButton
+                label="Check again"
+                accessibilityLabel="Check again with your current Lens"
+                compact
+                onPress={onCheckAgain}
+              />
+            )}
+          </View>
+        )}
+
         <View accessibilityRole="radiogroup" accessibilityLabel="How this could be read" style={styles.grid}>
           {result.readers.map(reader => {
             const selectedReader = reader.id === selected?.id;
@@ -158,6 +179,17 @@ const styles = StyleSheet.create({
   interpretationHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
   readerTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
   reading: { color: theme.colors.ink600, fontSize: 14, lineHeight: 21 },
+  staleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.space.md,
+    paddingHorizontal: theme.space.lg,
+    paddingVertical: theme.space.md,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.mediumFill,
+  },
+  staleText: { flex: 1, color: theme.colors.mediumText, fontSize: 14, fontWeight: '600', lineHeight: 20 },
   lensNote: {
     backgroundColor: theme.colors.chipFill,
     borderRadius: theme.radius.card,

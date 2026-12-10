@@ -153,6 +153,10 @@ export default function App() {
   const shareLensNote = finalPost && checkRequest
     ? buildPostCheckResult({ ...checkRequest, audience: finalPost.audience }, checkLens).lensNote
     : undefined;
+  // True when the Lens was saved again after this check ran (C16). Compared by
+  // value: each save creates a new object even when nothing changed.
+  const lensChanged = checkRequest !== null
+    && JSON.stringify(checkLens) !== JSON.stringify(savedLens);
   // What Ready to share shows, copies and hands back to the composer.
   const sharedPost = finalPost && checkRequest && restoredOriginal && wordingChanged
     ? { ...finalPost, draft: checkRequest.draft }
@@ -490,6 +494,8 @@ export default function App() {
               onBack={() => setCheckPage('composer')}
               onContinueUnchanged={requestContinueUnchanged}
               onChooseFix={chooseCheckFix}
+              lensChanged={lensChanged}
+              onCheckAgain={() => runCheck(checkRequest)}
             />
           )}
         </View>
