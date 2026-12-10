@@ -32,14 +32,14 @@ import { demoAccounts } from './src/data/demoAccounts';
 import { demoFootprintFindings, findingsForAccounts } from './src/data/demoFootprintFindings';
 import { immediateResolutions, resolutionLabels } from './src/data/findingActions';
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
-import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
+import { defaultSharingRules, perspectiveOptions, sharingAudienceOptions, topicOptions } from './src/data/lensOptions';
 import { loadSavedLens, storeSavedLens } from './src/data/lensStorage';
 import { buildPostCheckResult } from './src/data/postCheckResults';
 import { readerGroupName } from './src/data/readerGroups';
 import type { CheckPostRequest, CheckRisk, FixKind, FixOption } from './src/types/checkPost';
 import { checkRiskRank } from './src/types/checkPost';
 import type { DemoAccountId, DemoScanRequest, FindingAction, Resolution, ResolutionNotice } from './src/types/footprint';
-import type { GoalId, LensOption, PerspectiveId, SavedLens, SharingRules, TopicId } from './src/types/lens';
+import type { GoalId, LensOption, PerspectiveId, SavedLens, SharingAudience, SharingRules, TopicId } from './src/types/lens';
 
 type LensPage = 'intro' | 'goals' | 'perspectives' | 'topics' | 'sharing' | 'summary' | 'set';
 
@@ -56,12 +56,23 @@ function labelsOf<T extends string>(options: readonly LensOption<T>[], ids: read
   return options.filter(option => ids.includes(option.id)).map(option => option.label);
 }
 
+function audienceLabelOf(audience: SharingAudience) {
+  return sharingAudienceOptions.find(option => option.id === audience)?.label ?? audience;
+}
+
 function summarizeLens(lens: SavedLens): SavedLensSummary {
   return {
     focus: describeLensFocus(lens.goalIds),
     goals: labelsOf(goalOptions, lens.goalIds),
     perspectives: labelsOf(perspectiveOptions, lens.perspectiveIds),
     topics: labelsOf(topicOptions, lens.topicIds),
+    rules: topicOptions
+      .filter(topic => lens.topicIds.includes(topic.id))
+      .map(topic => ({
+        topic: topic.label,
+        publicAccount: audienceLabelOf(lens.rules.public[topic.id]),
+        friendsAccount: audienceLabelOf(lens.rules.friends[topic.id]),
+      })),
   };
 }
 
@@ -112,11 +123,11 @@ export default function App() {
   const [lensEditCount, setLensEditCount] = useState(0);
   // The last Lens saved from the summary; drafts above can differ until saved again.
   const [savedLens, setSavedLens] = useState<SavedLens | null>(null);
+  // Confirmation on the My Lens tab after saving an edited Lens (L7).
+  const [lensNotice, setLensNotice] = useState<string | null>(null);
   // Set once the Lens is saved in this session, so a slow load from the phone
   // never overwrites what the user just saved.
   const lensSavedThisSession = useRef(false);
-  // Confirmation on the My Lens tab after saving an edited Lens (L7).
-  const [lensNotice, setLensNotice] = useState<string | null>(null);
   const [footprintPage, setFootprintPage] = useState<FootprintPage>('intro');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);

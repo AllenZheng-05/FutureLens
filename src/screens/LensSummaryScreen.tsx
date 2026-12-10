@@ -7,7 +7,7 @@ import { SummaryCard } from '../components/SummaryCard';
 import { TextButton } from '../components/TextButton';
 import { TagPill } from '../components/TagPill';
 import { goalOptions } from '../data/goalOptions';
-import { lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
+import { lensSectionDescriptions, lensSectionEffects, screenSubtitles } from '../data/plainLanguage';
 import { accountOptions, perspectiveOptions, sharingAudienceOptions, topicOptions } from '../data/lensOptions';
 import { theme } from '../theme';
 import type { GoalId, LensOption, PerspectiveId, SharingRules, TopicId } from '../types/lens';
@@ -64,16 +64,16 @@ export function LensSummaryScreen({
           </View>
         )}
 
-        <SummaryCard title="Goals" description={lensSectionDescriptions.goals} onEdit={() => onEdit('goals')}>
+        <SummaryCard title="Goals" description={lensSectionDescriptions.goals} effect={lensSectionEffects.goals} onEdit={() => onEdit('goals')}>
           <Tags options={goalOptions} ids={goalIds} />
         </SummaryCard>
-        <SummaryCard title="Perspectives" description={lensSectionDescriptions.perspectives} onEdit={() => onEdit('perspectives')}>
+        <SummaryCard title="Perspectives" description={lensSectionDescriptions.perspectives} effect={lensSectionEffects.perspectives} onEdit={() => onEdit('perspectives')}>
           <Tags options={perspectiveOptions} ids={perspectiveIds} />
         </SummaryCard>
-        <SummaryCard title="Watching for" description={lensSectionDescriptions.topics} onEdit={() => onEdit('topics')}>
+        <SummaryCard title="Watching for" description={lensSectionDescriptions.topics} effect={lensSectionEffects.topics} onEdit={() => onEdit('topics')}>
           <Tags options={topicOptions} ids={topicIds} />
         </SummaryCard>
-        <SummaryCard title="Sharing rules" description={lensSectionDescriptions.sharing} onEdit={() => onEdit('sharing')}>
+        <SummaryCard title="Sharing rules" description={lensSectionDescriptions.sharing} effect={lensSectionEffects.sharing} onEdit={() => onEdit('sharing')}>
           {topics.length === 0 ? (
             <Text style={styles.empty}>No topics to set rules for</Text>
           ) : accountOptions.map(account => (
