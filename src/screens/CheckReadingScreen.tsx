@@ -8,12 +8,12 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { audienceLabel, platformLabel } from '../data/checkLabels';
 import { theme } from '../theme';
-import type { CheckPostRequest, CheckRisk, FixKind, PostCheckResult } from '../types/checkPost';
+import type { CheckPostRequest, CheckRisk, FixKind, LensAwarePostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
 
 type Props = {
   request: CheckPostRequest;
-  result: PostCheckResult;
+  result: LensAwarePostCheckResult;
   // Set when the draft's audience is wider than the Lens's sharing rule.
   lensNote?: string;
   // Explains the private fix in terms of the Lens rule; shown in the fix sheet.
@@ -120,6 +120,14 @@ export function CheckReadingScreen({
               </Text>
             </View>
           </View>
+          {result.watchedTopic && (
+            <View style={styles.metaItem}>
+              <Text style={styles.draftMetaLabel}>Topic</Text>
+              <View style={styles.metaChip}>
+                <Text style={styles.metaChipText}>{result.watchedTopic}</Text>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={styles.draftBox}>

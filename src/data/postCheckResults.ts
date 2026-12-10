@@ -433,7 +433,7 @@ export function buildPostCheckResult(
   const preset = resultsByDraft.find(entry => entry.draft === request.draft)?.result;
   // A custom draft still gets a topic when its wording matches one the Lens
   // watches, so the Lens note and topic-aware readings can fire. Presets win.
-  const detected = preset ?? { ...genericResult, topicId: detectTopic(request.draft) };
+  const detected = preset ?? { ...genericResult, topicId: detectTopic(request.draft, lens?.topicIds) };
   const base: DraftResult = preset ? detected : forAudience(detected, request.audience);
   if (!lens) return base;
 
@@ -481,12 +481,14 @@ export function buildPostCheckResult(
   // gets no note, and the private fix just says "Same post, smaller audience."
   let lensNote: string | undefined;
   let privateHint: string | undefined;
+  let watchedTopic: string | undefined;
   if (base.topicId && topicInLens) {
+    const topicLabel = topicOptions.find(option => option.id === base.topicId)?.label ?? 'this topic';
+    watchedTopic = topicLabel;
     // Public and Work posts are governed by the public account's rules; Friends posts by the friends account.
     const account: LensAccount = request.audience === 'Friends' ? 'friends' : 'public';
     const rule = lens.rules[account][base.topicId];
     if (ruleLevels[rule] < audienceLevels[request.audience]) {
-      const topicLabel = topicOptions.find(option => option.id === base.topicId)?.label ?? 'this topic';
       lensNote = `Your Lens says keep ${topicLabel} to ${ruleLabels[rule]} on your ${account} account.`;
       privateHint = rule === 'friends'
         ? `Move to Friends — your Lens says keep ${topicLabel} there.`
@@ -494,5 +496,5 @@ export function buildPostCheckResult(
     }
   }
 
-  return { ...base, readers, lensNote, privateHint };
+  return { ...base, readers, lensNote, privateHint, watchedTopic };
 }

@@ -65,4 +65,7 @@ export type LensAwarePostCheckResult = PostCheckResult & {
   lensNote?: string;
   // Explains the "Share somewhere more private" fix in terms of the Lens rule.
   privateHint?: string;
+  // Label of the draft's topic when the saved Lens watches it, so detection is
+  // visible even when the audience already fits the rule.
+  watchedTopic?: string;
 };

@@ -46,15 +46,25 @@ function matches(term: string, draft: string) {
 }
 
 // Picks the topic with the most keyword hits; undefined when nothing matches.
-export function detectTopic(draft: string): TopicId | undefined {
+// A topic the Lens watches wins a tie or near-tie, because the Lens only
+// reacts to topics the user chose.
+export function detectTopic(draft: string, watched: readonly TopicId[] = []): TopicId | undefined {
+  const counts = {} as Record<TopicId, number>;
   let best: TopicId | undefined;
   let bestCount = 0;
   (Object.keys(topicKeywords) as TopicId[]).forEach((topicId) => {
     const count = topicKeywords[topicId].filter(term => matches(term, draft)).length;
+    counts[topicId] = count;
     if (count > bestCount) {
       best = topicId;
       bestCount = count;
     }
   });
+
+  const watchedHit = watched
+    .map(topicId => ({ topicId, count: counts[topicId] }))
+    .filter(entry => entry.count > 0)
+    .sort((a, b) => b.count - a.count)[0];
+  if (watchedHit && watchedHit.count >= bestCount) return watchedHit.topicId;
   return best;
 }
