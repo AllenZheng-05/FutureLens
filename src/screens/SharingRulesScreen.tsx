@@ -7,7 +7,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { RuleCard } from '../components/RuleCard';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StepProgress } from '../components/StepProgress';
-import { accountOptions, defaultSharingRules, sharingAudienceOptions, topicOptions } from '../data/lensOptions';
+import { accountOptions, defaultSharingRules, sensitiveTopicPhrases, sharingAudienceOptions, topicOptions } from '../data/lensOptions';
 import { lensOnlyWarns } from '../data/plainLanguage';
 import { theme } from '../theme';
 import type { LensAccount, SharingAudience, SharingRules, TopicId } from '../types/lens';
@@ -26,7 +26,7 @@ const audienceSegments = sharingAudienceOptions.map(option => ({ value: option.i
 // Lens setup Step 4: one Public/Friends/Private rule per watched topic, per account.
 // Rules are kept for every topic, so going back and changing Step 3 does not lose them.
 // DP6 (L5): says up front that Lens never changes settings, defines both accounts,
-// and explains Public / Friends / Private with a legend.
+// and explains Public / Friends / Private with a legend. L6: caution on Public.
 export function SharingRulesScreen({
   topicIds, initialRules = defaultSharingRules, backLabel = 'Back to topics', onBack, onReview,
 }: Props) {
@@ -38,6 +38,12 @@ export function SharingRulesScreen({
 
   function setRule(topic: TopicId, audience: SharingAudience) {
     setRules(previous => ({ ...previous, [account]: { ...previous[account], [topic]: audience } }));
+  }
+
+  function cautionFor(topic: TopicId) {
+    const phrase = sensitiveTopicPhrases[topic];
+    if (!phrase || rules[account][topic] !== 'public') return undefined;
+    return `Caution: ${phrase.charAt(0).toLowerCase()}${phrase.slice(1)} can follow you for years. With Public, Lens won't warn you about them on this account.`;
   }
 
   return (
@@ -96,6 +102,7 @@ export function SharingRulesScreen({
                 options={audienceSegments}
                 value={rules[account][topic.id]}
                 onChange={audience => setRule(topic.id, audience)}
+                caution={cautionFor(topic.id)}
               />
             ))}
           </View>

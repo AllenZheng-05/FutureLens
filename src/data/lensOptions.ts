@@ -42,8 +42,18 @@ export const sharingAudienceOptions: readonly LensOption<SharingAudience>[] = [
   { id: 'private', label: 'Private', description: 'Keep it to yourself. Lens warns before you share it anywhere' },
 ];
 
-// Fixed starting suggestions; the friends account allows a little more by default.
+// Topics that can follow someone for years, named as they read in a sentence.
+// Setting one of these to Public shows a caution on Step 4 (L6).
+export const sensitiveTopicPhrases: Partial<Record<TopicId, string>> = {
+  politics: 'Political posts',
+  partying: 'Party posts',
+  rants: 'Rants about people',
+  location: 'Posts that show where you are',
+};
+
+// Fixed starting suggestions. No topic starts at Public; Politics and Partying
+// start at Friends on both accounts (L6). The friends account allows a little more.
 export const defaultSharingRules: SharingRules = {
-  public: { politics: 'private', jokes: 'friends', partying: 'private', rants: 'private', location: 'private', opinions: 'friends' },
+  public: { politics: 'friends', jokes: 'friends', partying: 'friends', rants: 'private', location: 'private', opinions: 'friends' },
   friends: { politics: 'friends', jokes: 'friends', partying: 'friends', rants: 'private', location: 'private', opinions: 'friends' },
 };
