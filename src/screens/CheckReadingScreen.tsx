@@ -17,7 +17,7 @@ type Props = {
   // Explains the private fix in terms of the Lens rule; shown in the fix sheet.
   privateHint?: string;
   onBack: () => void;
-  onPostAnyway: () => void;
+  onContinueUnchanged: () => void;
   onChooseFix: (kind: FixKind) => void;
 };
 
@@ -26,7 +26,7 @@ const riskRank = checkRiskRank;
 // Figma: Check - 5. Reader cards with the selected reader's interpretation shown
 // inline (instead of Check - 5b1's popup), plus the dashed draft preview.
 export function CheckReadingScreen({
-  request, result, lensNote, privateHint, onBack, onPostAnyway, onChooseFix,
+  request, result, lensNote, privateHint, onBack, onContinueUnchanged, onChooseFix,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string>(
     // Open on the reader with the biggest concern.
@@ -90,11 +90,12 @@ export function CheckReadingScreen({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Post anyway as written"
-          onPress={onPostAnyway}
-          style={({ pressed }) => [styles.postAnyway, pressed && styles.pressed]}
+          accessibilityLabel="Continue without changes"
+          accessibilityHint="Keeps your post as written. Future Lens doesn't post it for you."
+          onPress={onContinueUnchanged}
+          style={({ pressed }) => [styles.continueUnchanged, pressed && styles.pressed]}
         >
-          <Text style={styles.postAnywayLabel}>Post anyway</Text>
+          <Text style={styles.continueUnchangedLabel}>Continue without changes</Text>
         </Pressable>
       </ScrollView>
 
@@ -173,8 +174,8 @@ const styles = StyleSheet.create({
     padding: theme.space.lg,
   },
   draftText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
-  postAnyway: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  postAnywayLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  continueUnchanged: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  continueUnchangedLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm },
   pressed: { opacity: 0.75 },
 });

@@ -4,7 +4,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 
 import type { Tab } from './src/components/BottomTabs';
 import { DeleteConfirmDialog } from './src/components/DeleteConfirmDialog';
-import { PostAnywayDialog } from './src/components/PostAnywayDialog';
+import { ContinueUnchangedDialog } from './src/components/ContinueUnchangedDialog';
 import { ScanConfirmationSheet } from './src/components/ScanConfirmationSheet';
 import { AccountSelectionScreen } from './src/screens/AccountSelectionScreen';
 import { CheckLoadingScreen } from './src/screens/CheckLoadingScreen';
@@ -85,8 +85,8 @@ export default function App() {
   // Seed for a composer remount, e.g. when a rewrite from the results replaces the draft.
   const [composerSeed, setComposerSeed] = useState<CheckPostRequest | null>(null);
   const [composerKey, setComposerKey] = useState(0);
-  // Confirms Post anyway when some readers could misread the unchanged draft.
-  const [showPostAnywayConfirm, setShowPostAnywayConfirm] = useState(false);
+  // Confirms Continue without changes when some readers could misread the unchanged draft.
+  const [showContinueConfirm, setShowContinueConfirm] = useState(false);
   const [lensPage, setLensPage] = useState<LensPage>('intro');
   const [lensGoalIds, setLensGoalIds] = useState<readonly GoalId[]>([]);
   const [lensPerspectiveIds, setLensPerspectiveIds] = useState<readonly PerspectiveId[]>([]);
@@ -147,7 +147,7 @@ export default function App() {
         'low',
       )
     : 'low';
-  // Readers rated medium or high, counted for the Post anyway confirmation.
+  // Readers rated medium or high, named in the Continue without changes dialog.
   const concernCount = checkResult
     ? checkResult.readers.filter(reader => reader.risk !== 'low').length
     : 0;
@@ -157,7 +157,7 @@ export default function App() {
     Keyboard.dismiss();
     setShowScanConfirmation(false);
     setShowDeleteConfirm(false);
-    setShowPostAnywayConfirm(false);
+    setShowContinueConfirm(false);
     if (tab === 'Footprint' && !footprintReviewPages.includes(footprintPage)) setFootprintPage('intro');
     setActiveTab(tab);
   }
@@ -171,17 +171,17 @@ export default function App() {
     setCheckPage('checking');
   }
 
-  // Post anyway asks first when any reader could take the draft the wrong way.
-  function requestPostAnyway() {
+  // Continue without changes asks first when any reader could take the draft the wrong way.
+  function requestContinueUnchanged() {
     if (concernCount > 0) {
-      setShowPostAnywayConfirm(true);
+      setShowContinueConfirm(true);
     } else {
-      postAnyway();
+      continueUnchanged();
     }
   }
 
-  function postAnyway() {
-    setShowPostAnywayConfirm(false);
+  function continueUnchanged() {
+    setShowContinueConfirm(false);
     if (!checkRequest) return;
     setFinalPost({ ...checkRequest });
     setCheckPage('ready');
@@ -382,8 +382,8 @@ export default function App() {
         setShowScanConfirmation(false);
       } else if (showDeleteConfirm) {
         setShowDeleteConfirm(false);
-      } else if (showPostAnywayConfirm) {
-        setShowPostAnywayConfirm(false);
+      } else if (showContinueConfirm) {
+        setShowContinueConfirm(false);
       } else if (activeTab === 'Check' && (checkPage === 'checking' || checkPage === 'reading')) {
         setCheckPage('composer');
       } else if (activeTab === 'Check' && (checkPage === 'rewrite' || checkPage === 'context')) {
@@ -406,7 +406,7 @@ export default function App() {
       return true;
     });
     return () => subscription.remove();
-  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showDeleteConfirm, showPostAnywayConfirm]);
+  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showDeleteConfirm, showContinueConfirm]);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -449,7 +449,7 @@ export default function App() {
               lensNote={checkResult.lensNote}
               privateHint={checkResult.privateHint}
               onBack={() => setCheckPage('composer')}
-              onPostAnyway={requestPostAnyway}
+              onContinueUnchanged={requestContinueUnchanged}
               onChooseFix={chooseCheckFix}
             />
           )}
@@ -724,11 +724,11 @@ export default function App() {
         onCancel={() => setShowScanConfirmation(false)}
         onAllow={startDemoScan}
       />
-      <PostAnywayDialog
-        visible={showPostAnywayConfirm && showingCheckReading}
+      <ContinueUnchangedDialog
+        visible={showContinueConfirm && showingCheckReading}
         concernCount={concernCount}
-        onCancel={() => setShowPostAnywayConfirm(false)}
-        onPostAnyway={postAnyway}
+        onCancel={() => setShowContinueConfirm(false)}
+        onContinueUnchanged={continueUnchanged}
       />
       <DeleteConfirmDialog
         visible={showDeleteConfirm && showingFindingDetail}

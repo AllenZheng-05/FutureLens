@@ -42,6 +42,10 @@ export function ReadyToShareScreen({ post, audienceChanged, onBack, onDone }: Pr
           <Text style={styles.postText}>{post.draft}</Text>
         </View>
 
+        <Text style={styles.audienceNote}>
+          Future Lens doesn’t post for you. Copy your post, then paste it into {post.platform}.
+        </Text>
+
         {audienceChanged && (
           <Text accessibilityLiveRegion="polite" style={styles.audienceNote}>
             Sharing with {post.audience} now, instead of the wider group you started with.
