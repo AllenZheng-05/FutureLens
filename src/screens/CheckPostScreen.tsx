@@ -16,7 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { Snackbar } from '../components/Snackbar';
+import { audienceLabel } from '../data/checkLabels';
 import { sampleDrafts } from '../data/sampleDrafts';
 import { screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
@@ -31,13 +34,18 @@ type Props = {
   availableTabs?: readonly Tab[];
 };
 
+type Notice = { message: string; undo: () => void };
+type Sample = (typeof sampleDrafts)[number];
+
 function ChoiceGroup<T extends string>({
-  label, options, value, onChange,
+  label, options, value, onChange, optionLabel,
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
+  // Display name when the platform uses different wording from the stored value.
+  optionLabel?: (value: T) => string;
 }) {
   return (
     <View style={styles.choiceSection}>
@@ -45,11 +53,12 @@ function ChoiceGroup<T extends string>({
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.choices}>
         {options.map((option) => {
           const selected = option === value;
+          const text = optionLabel ? optionLabel(option) : option;
           return (
             <Pressable
               key={option}
               accessibilityRole="radio"
-              accessibilityLabel={`${label}: ${option}`}
+              accessibilityLabel={`${label}: ${text}`}
               accessibilityState={{ checked: selected }}
               onPress={() => onChange(option)}
               style={({ pressed }) => [
@@ -59,7 +68,7 @@ function ChoiceGroup<T extends string>({
               ]}
             >
               <Text style={[styles.chipLabel, selected && styles.selectedChipLabel]}>
-                {option}
+                {text}
               </Text>
             </Pressable>
           );
@@ -73,9 +82,13 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(initialRequest?.draft ?? '');
   const [platform, setPlatform] = useState<SharingPlatform>(initialRequest?.platform ?? 'LinkedIn');
+  const [platformOther, setPlatformOther] = useState(initialRequest?.platformOther ?? '');
   const [audience, setAudience] = useState<Audience>(initialRequest?.audience ?? 'Public');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
-  const canCheck = draft.trim().length > 0;
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [pendingSample, setPendingSample] = useState<Sample | null>(null);
+  const needsPlatformName = platform === 'Other' && platformOther.trim().length === 0;
+  const canCheck = draft.trim().length > 0 && !needsPlatformName;
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
@@ -83,16 +96,70 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
     return () => { show.remove(); hide.remove(); };
   }, []);
 
-  function loadSample(sample: CheckPostRequest) {
+  function loadSample(sample: Sample) {
+    const previous = { draft, platform, audience };
     setDraft(sample.draft);
     setPlatform(sample.platform);
     setAudience(sample.audience);
+    setNotice({
+      message: `${sample.title} sample loaded`,
+      undo: () => {
+        setDraft(previous.draft);
+        setPlatform(previous.platform);
+        setAudience(previous.audience);
+      },
+    });
+  }
+
+  // A sample never wipes a non-empty draft without asking first.
+  function requestSample(sample: Sample) {
+    const changesDraft = sample.draft !== draft;
+    const changesChoices = sample.platform !== platform || sample.audience !== audience;
+    if (!changesDraft && !changesChoices) return;
+    if (draft.trim().length > 0 && changesDraft) {
+      setPendingSample(sample);
+      return;
+    }
+    loadSample(sample);
+  }
+
+  function replaceWithPendingSample() {
+    if (!pendingSample) return;
+    loadSample(pendingSample);
+    setPendingSample(null);
   }
 
   function checkDraft() {
     if (!canCheck) return;
+    setNotice(null);
     Keyboard.dismiss();
-    onCheck({ draft: draft.trim(), platform, audience });
+    onCheck({
+      draft: draft.trim(),
+      platform,
+      platformOther: platform === 'Other' ? platformOther.trim() : undefined,
+      audience,
+    });
+  }
+
+  // Short reason beside the disabled Check button, matching what is missing.
+  const checkHelper = draft.trim().length === 0
+    ? 'Write or paste a post above to check it.'
+    : needsPlatformName
+      ? 'Name the platform above to check it.'
+      : null;
+
+  // Clearing is immediate; the snackbar puts the draft back if it was a mistake.
+  function clearDraft() {
+    if (draft.length === 0) return;
+    const previous = draft;
+    setDraft('');
+    setNotice({ message: 'Draft cleared', undo: () => setDraft(previous) });
+  }
+
+  function undoNotice() {
+    if (!notice) return;
+    notice.undo();
+    setNotice(null);
   }
 
   return (
@@ -142,7 +209,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
                 accessibilityLabel="Clear draft"
                 disabled={draft.length === 0}
                 accessibilityState={{ disabled: draft.length === 0 }}
-                onPress={() => setDraft('')}
+                onPress={clearDraft}
                 style={styles.clearButton}
               >
                 <Text style={[styles.clearLabel, draft.length === 0 && styles.inactive]}>Clear</Text>
@@ -152,45 +219,87 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
         </View>
 
         <View style={styles.settingsCard}>
-          <ChoiceGroup label="Platform" options={platforms} value={platform} onChange={setPlatform} />
+          <View style={styles.settingsSection}>
+            <ChoiceGroup label="Platform" options={platforms} value={platform} onChange={setPlatform} />
+            {platform === 'Other' && (
+              <View style={styles.otherField}>
+                <Text style={styles.otherLabel}>Platform name</Text>
+                <TextInput
+                  accessibilityLabel="Platform name"
+                  placeholder="e.g. Threads, X, TikTok"
+                  placeholderTextColor={theme.colors.muted}
+                  autoCapitalize="words"
+                  value={platformOther}
+                  onChangeText={setPlatformOther}
+                  style={styles.otherInput}
+                />
+              </View>
+            )}
+            <Text style={styles.helper}>
+              Every platform runs the same check. The audience you pick is who Lens assumes can see it.
+            </Text>
+          </View>
           <View style={styles.settingsDivider} />
-          <ChoiceGroup label="Audience" options={audiences} value={audience} onChange={setAudience} />
+          <ChoiceGroup
+            label="Audience"
+            options={audiences}
+            value={audience}
+            onChange={setAudience}
+            optionLabel={(option) => audienceLabel(platform, option)}
+          />
         </View>
 
         <View style={styles.samples}>
           <Text accessibilityRole="header" style={styles.sectionLabel}>Try a sample</Text>
           <Text style={styles.helper}>Fictional drafts to explore the preview.</Text>
-          {sampleDrafts.map((sample) => (
-            <Pressable
-              key={sample.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Use sample: ${sample.title}`}
-              accessibilityHint="Replaces your current draft and sharing choices"
-              onPress={() => loadSample(sample)}
-              style={({ pressed }) => [styles.sample, pressed && styles.pressed]}
-            >
-              <View style={styles.sampleRow}>
-                <View style={styles.sampleIcon}>
-                  <Text style={styles.sampleIconText}>✎</Text>
-                </View>
-                <View style={styles.sampleContent}>
-                  <Text style={styles.sampleTitle}>{sample.title}</Text>
-                  <Text numberOfLines={2} style={styles.sampleText}>{sample.draft}</Text>
-                  <Text style={styles.caption}>{sample.platform} · {sample.audience}</Text>
-                </View>
-                <Text style={styles.sampleArrow}>›</Text>
-              </View>
-            </Pressable>
-          ))}
+          <View style={styles.sampleChips}>
+            {sampleDrafts.map((sample) => (
+              <Pressable
+                key={sample.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Use sample: ${sample.title}`}
+                accessibilityHint="Replaces your current draft and sharing choices"
+                onPress={() => requestSample(sample)}
+                style={({ pressed }) => [styles.sampleChip, pressed && styles.pressed]}
+              >
+                <Text style={styles.sampleChipLabel}>{sample.title}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       </ScrollView>
 
+      {notice && (
+        <View style={styles.snackbarSlot}>
+          <Snackbar
+            message={notice.message}
+            onAction={undoNotice}
+            onDismiss={() => setNotice(null)}
+          />
+        </View>
+      )}
+
       <View style={styles.action}>
+        {!canCheck && checkHelper && (
+          <Text style={styles.checkHelper}>{checkHelper}</Text>
+        )}
         <PrimaryButton label="Check with Lens" disabled={!canCheck} onPress={checkDraft} />
       </View>
       {!keyboardVisible && (
         <BottomTabs activeTab="Check" onTabPress={onTabPress} availableTabs={availableTabs} />
       )}
+
+      <ConfirmDialog
+        visible={pendingSample !== null}
+        title="Replace your draft?"
+        body={pendingSample
+          ? `“${pendingSample.title}” replaces your current draft and sharing choices. You can undo right after.`
+          : undefined}
+        confirmLabel="Replace"
+        cancelLabel="Keep editing"
+        onConfirm={replaceWithPendingSample}
+        onCancel={() => setPendingSample(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -204,7 +313,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: theme.space.lg,
     paddingTop: theme.space.sm,
-    paddingBottom: theme.space.xl,
+    paddingBottom: theme.space.xl * 2,
     gap: theme.space.lg,
   },
 
@@ -257,7 +366,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.space.sm,
   },
   input: {
-    minHeight: 100,
+    minHeight: 140,
     color: theme.colors.ink,
     fontSize: 17,
     lineHeight: 25,
@@ -289,6 +398,24 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.card,
     padding: theme.space.md,
     gap: theme.space.md,
+  },
+  settingsSection: { gap: theme.space.sm },
+  otherField: { gap: theme.space.xs },
+  otherLabel: {
+    color: theme.colors.ink,
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  otherInput: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 12,
+    paddingHorizontal: theme.space.md,
+    color: theme.colors.ink,
+    fontSize: 15,
+    backgroundColor: theme.colors.surface,
   },
   settingsDivider: {
     height: 1,
@@ -324,49 +451,42 @@ const styles = StyleSheet.create({
   selectedChipLabel: { color: theme.colors.surface },
 
   samples: { gap: theme.space.sm },
-  sample: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.card,
-    padding: theme.space.md,
-  },
-  sampleRow: {
+  sampleChips: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: theme.space.sm,
   },
-  sampleIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: '#EEECFF',
-    alignItems: 'center',
+  sampleChip: {
+    minHeight: 44,
     justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.chip,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
   },
-  sampleIconText: {
-    color: theme.colors.primary,
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  sampleContent: { flex: 1, gap: theme.space.xs },
-  sampleTitle: {
+  sampleChipLabel: {
     color: theme.colors.ink,
     fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-  },
-  sampleText: { color: theme.colors.ink, fontSize: 13, lineHeight: 19 },
-  sampleArrow: {
-    color: theme.colors.primary,
-    fontSize: 26,
-    fontWeight: '400',
+    fontWeight: '500',
+    lineHeight: 18,
   },
 
   action: {
     paddingHorizontal: theme.space.lg,
     paddingVertical: theme.space.sm,
     backgroundColor: theme.colors.background,
+  },
+  snackbarSlot: {
+    marginHorizontal: theme.space.lg,
+    marginBottom: theme.space.sm,
+  },
+  checkHelper: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: theme.space.sm,
   },
   pressed: { opacity: 0.75 },
 });

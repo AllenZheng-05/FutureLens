@@ -4,17 +4,19 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BackHeader } from '../components/BackHeader';
 import { riskLevelLabels } from '../components/RiskBadge';
 import { FixActionSheet } from '../components/FixActionSheet';
+import { HighlightedText } from '../components/HighlightedText';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { SecondaryButton } from '../components/SecondaryButton';
 import { TextButton } from '../components/TextButton';
+import { audienceLabel, platformLabel } from '../data/checkLabels';
 import { theme } from '../theme';
-import type { CheckPostRequest, FixKind, PostCheckResult } from '../types/checkPost';
+import type { CheckPostRequest, CheckRisk, FixKind, LensAwarePostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
 
 type Props = {
   request: CheckPostRequest;
-  result: PostCheckResult;
+  result: LensAwarePostCheckResult;
   // Set when the draft's audience is wider than the Lens's sharing rule.
   lensNote?: string;
   // Explains the private fix in terms of the Lens rule; shown in the fix sheet.
@@ -28,6 +30,15 @@ type Props = {
 };
 
 const riskRank = checkRiskRank;
+
+const riskLabels: Record<CheckRisk, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+
+// Used when a reader has no authored explanation, e.g. a card added by the Lens.
+const riskFallbacks: Record<CheckRisk, string> = {
+  high: 'A reader could take this the wrong way without more context.',
+  medium: 'A reader might hesitate or ask what you meant.',
+  low: 'Readers are likely to take it as intended.',
+};
 
 // Figma: Check - 5. Reader cards with the selected reader's interpretation shown
 // inline (instead of Check - 5b1's popup), plus the dashed draft preview.
@@ -101,7 +112,17 @@ export function CheckReadingScreen({
               <Text style={styles.readerTitle}>{selected.label}</Text>
               <RiskBadge risk={selected.risk} compact />
             </View>
+            {selected.description && (
+              <Text style={styles.readerDescription}>{selected.description}</Text>
+            )}
             <Text style={styles.reading}>{selected.reading}</Text>
+            <Text style={styles.riskWhy}>
+              <Text style={[styles.riskWhyLead, { color: theme.colors[`${selected.risk}Text`] }]}>
+                Why {riskLabels[selected.risk]}:
+              </Text>
+              {' '}
+              {selected.riskReason ?? riskFallbacks[selected.risk]}
+            </Text>
           </View>
         )}
 
@@ -112,8 +133,42 @@ export function CheckReadingScreen({
           </View>
         )}
 
+        <View style={styles.draftMeta}>
+          <View style={styles.metaItem}>
+            <Text style={styles.draftMetaLabel}>Platform</Text>
+            <View style={styles.metaChip}>
+              <Text style={styles.metaChipText}>{platformLabel(request)}</Text>
+            </View>
+          </View>
+          <View style={styles.metaItem}>
+            <Text style={styles.draftMetaLabel}>Audience</Text>
+            <View style={styles.metaChip}>
+              <Text style={styles.metaChipText}>
+                {audienceLabel(request.platform, request.audience)}
+              </Text>
+            </View>
+          </View>
+          {result.watchedTopic && (
+            <View style={styles.metaItem}>
+              <Text style={styles.draftMetaLabel}>Topic</Text>
+              <View style={styles.metaChip}>
+                <Text style={styles.metaChipText}>{result.watchedTopic}</Text>
+              </View>
+            </View>
+          )}
+        </View>
+
         <View style={styles.draftBox}>
-          <Text style={styles.draftText}>{request.draft}</Text>
+          <HighlightedText
+            text={request.draft}
+            terms={result.flaggedWords ?? []}
+            style={styles.draftText}
+          />
+          {result.flaggedWords && result.flaggedWords.length > 0 && (
+            <Text style={styles.highlightCaption}>
+              Highlighted words are the ones readers flagged.
+            </Text>
+          )}
         </View>
 
       </ScrollView>
@@ -186,6 +241,7 @@ const styles = StyleSheet.create({
   },
   interpretationHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
   readerTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  readerDescription: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
   reading: { color: theme.colors.ink600, fontSize: 14, lineHeight: 21 },
   staleBanner: {
     flexDirection: 'row',
@@ -198,6 +254,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.mediumFill,
   },
   staleText: { flex: 1, color: theme.colors.mediumText, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  riskWhy: {
+    color: theme.colors.ink600,
+    fontSize: 14,
+    lineHeight: 21,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    paddingTop: theme.space.sm,
+    marginTop: theme.space.xs,
+  },
+  riskWhyLead: { fontWeight: '700' },
   lensNote: {
     backgroundColor: theme.colors.chipFill,
     borderRadius: theme.radius.card,
@@ -206,6 +272,22 @@ const styles = StyleSheet.create({
   },
   lensNoteLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   lensNoteText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20 },
+  draftMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.space.lg,
+  },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  draftMetaLabel: { color: theme.colors.muted, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  metaChip: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.chip,
+    backgroundColor: theme.colors.chipFill,
+  },
+  metaChipText: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   draftBox: {
     minHeight: 160,
     borderWidth: 1.5,
@@ -213,8 +295,10 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accountBorder,
     borderRadius: theme.radius.card,
     padding: theme.space.lg,
+    gap: theme.space.sm,
   },
   draftText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
+  highlightCaption: { color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
   action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm, gap: theme.space.sm },
   pressed: { opacity: 0.75 },
 });
