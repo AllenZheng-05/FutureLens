@@ -1,6 +1,6 @@
 import { perspectiveOptions, topicOptions } from './lensOptions';
 import { detectTopic } from './topicKeywords';
-import type { LensAccount, PerspectiveId, SavedLens, SharingAudience } from '../types/lens';
+import type { LensAccount, PerspectiveId, SavedLens, SharingAudience, TopicId } from '../types/lens';
 import type {
   Audience,
   CheckRisk,
@@ -403,6 +403,39 @@ const ruleLabels: Record<SharingAudience, string> = { public: 'Public', friends:
 
 const lowerRisk: Record<CheckRisk, CheckRisk> = { high: 'medium', medium: 'low', low: 'low' };
 
+// Custom drafts have no authored readings, so a detected topic sharpens the
+// readers most exposed to it. Location is the clear case: naming where you live
+// and when you are out is a physical-safety concern, not just an image one.
+const topicReaderOverrides: Partial<Record<TopicId, Record<string, Partial<PostReader>>>> = {
+  location: {
+    'no-context': {
+      risk: 'high',
+      reading:
+        'With none of the backstory, a stranger now knows roughly where you live and when you are out.',
+      riskReason:
+        'The place and the routine together point at where you live and when to find you.',
+    },
+    employers: {
+      risk: 'medium',
+      reading:
+        'Harmless on its face, but it shows where you live and when you leave — more than a manager needs.',
+      riskReason: 'A manager learns your area and your routine, which a resume would never show.',
+    },
+  },
+};
+
+// Applies the detected topic's readings to a custom draft's base readers.
+function withTopicReaders(result: DraftResult): DraftResult {
+  const overrides = result.topicId ? topicReaderOverrides[result.topicId] : undefined;
+  if (!overrides) return result;
+  return {
+    ...result,
+    readers: result.readers.map(reader => (
+      overrides[reader.id] ? { ...reader, ...overrides[reader.id] } : reader
+    )),
+  };
+}
+
 // A custom draft checked for Friends is seen by fewer people, so its generic
 // risk rating steps down. Preset samples keep the risks authored for them.
 function forAudience(result: DraftResult, audience: Audience): DraftResult {
@@ -433,7 +466,10 @@ export function buildPostCheckResult(
   const preset = resultsByDraft.find(entry => entry.draft === request.draft)?.result;
   // A custom draft still gets a topic when its wording matches one the Lens
   // watches, so the Lens note and topic-aware readings can fire. Presets win.
-  const detected = preset ?? { ...genericResult, topicId: detectTopic(request.draft, lens?.topicIds) };
+  const detected = preset ?? withTopicReaders({
+    ...genericResult,
+    topicId: detectTopic(request.draft, lens?.topicIds),
+  });
   const base: DraftResult = preset ? detected : forAudience(detected, request.audience);
   if (!lens) return base;
 
