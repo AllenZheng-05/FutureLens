@@ -6,6 +6,7 @@ import { FixActionSheet } from '../components/FixActionSheet';
 import { HighlightedText } from '../components/HighlightedText';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
+import { audienceLabel, platformLabel } from '../data/checkLabels';
 import { theme } from '../theme';
 import type { CheckPostRequest, CheckRisk, FixKind, PostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
@@ -105,9 +106,19 @@ export function CheckReadingScreen({
         )}
 
         <View style={styles.draftMeta}>
-          <Text style={styles.draftMetaLabel}>Audience</Text>
-          <View style={styles.audienceChip}>
-            <Text style={styles.audienceChipText}>{request.audience}</Text>
+          <View style={styles.metaItem}>
+            <Text style={styles.draftMetaLabel}>Platform</Text>
+            <View style={styles.metaChip}>
+              <Text style={styles.metaChipText}>{platformLabel(request)}</Text>
+            </View>
+          </View>
+          <View style={styles.metaItem}>
+            <Text style={styles.draftMetaLabel}>Audience</Text>
+            <View style={styles.metaChip}>
+              <Text style={styles.metaChipText}>
+                {audienceLabel(request.platform, request.audience)}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -211,16 +222,22 @@ const styles = StyleSheet.create({
   },
   lensNoteLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   lensNoteText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20 },
-  draftMeta: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  draftMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.space.lg,
+  },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   draftMetaLabel: { color: theme.colors.muted, fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  audienceChip: {
+  metaChip: {
     minHeight: 28,
     justifyContent: 'center',
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.chip,
     backgroundColor: theme.colors.chipFill,
   },
-  audienceChipText: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  metaChipText: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   draftBox: {
     minHeight: 160,
     borderWidth: 1.5,

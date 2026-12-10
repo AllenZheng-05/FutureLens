@@ -58,6 +58,8 @@ How we work: one branch per area (`dp6-check-composer`, `dp6-check-fixes`, …),
 | C8 | P1 | Changing the audience doesn't change the results [Darren] | Lower generic risk for Friends and Private audiences; show the audience on the results |
 | C18 | — | Can't check images [Divya] | **Justify:** out of scope for a text-only prototype |
 
+**C5 warning:** the platform-specific audience names are display labels only. The stored audience stays Public / Friends / Work, and the Lens rule check uses that stored value; "Work" keeps the same label on every platform. Any other screen that shows the audience (C17 on Ready to share, app-wide copy) must use `audienceLabel()` and `platformLabel()` from `src/data/checkLabels.ts`, or it will disagree with the composer (for example "Connections" vs "Friends").
+
 ## Check a post: fix flow and Ready to share — Ram
 
 *C9–C17. Scope: everything after the reading page — the fix sheet, rewrite/context choosers, dialogs, and Ready to share.*

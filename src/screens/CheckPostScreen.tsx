@@ -19,6 +19,7 @@ import type { Tab } from '../components/BottomTabs';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Snackbar } from '../components/Snackbar';
+import { audienceLabel } from '../data/checkLabels';
 import { sampleDrafts } from '../data/sampleDrafts';
 import { theme } from '../theme';
 import { audiences, platforms } from '../types/checkPost';
@@ -36,12 +37,14 @@ type Notice = { message: string; undo: () => void };
 type Sample = (typeof sampleDrafts)[number];
 
 function ChoiceGroup<T extends string>({
-  label, options, value, onChange,
+  label, options, value, onChange, optionLabel,
 }: {
   label: string;
   options: readonly T[];
   value: T;
   onChange: (value: T) => void;
+  // Display name when the platform uses different wording from the stored value.
+  optionLabel?: (value: T) => string;
 }) {
   return (
     <View style={styles.choiceSection}>
@@ -49,11 +52,12 @@ function ChoiceGroup<T extends string>({
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.choices}>
         {options.map((option) => {
           const selected = option === value;
+          const text = optionLabel ? optionLabel(option) : option;
           return (
             <Pressable
               key={option}
               accessibilityRole="radio"
-              accessibilityLabel={`${label}: ${option}`}
+              accessibilityLabel={`${label}: ${text}`}
               accessibilityState={{ checked: selected }}
               onPress={() => onChange(option)}
               style={({ pressed }) => [
@@ -63,7 +67,7 @@ function ChoiceGroup<T extends string>({
               ]}
             >
               <Text style={[styles.chipLabel, selected && styles.selectedChipLabel]}>
-                {option}
+                {text}
               </Text>
             </Pressable>
           );
@@ -77,11 +81,13 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(initialRequest?.draft ?? '');
   const [platform, setPlatform] = useState<SharingPlatform>(initialRequest?.platform ?? 'LinkedIn');
+  const [platformOther, setPlatformOther] = useState(initialRequest?.platformOther ?? '');
   const [audience, setAudience] = useState<Audience>(initialRequest?.audience ?? 'Public');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pendingSample, setPendingSample] = useState<Sample | null>(null);
-  const canCheck = draft.trim().length > 0;
+  const needsPlatformName = platform === 'Other' && platformOther.trim().length === 0;
+  const canCheck = draft.trim().length > 0 && !needsPlatformName;
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
@@ -126,8 +132,20 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
     if (!canCheck) return;
     setNotice(null);
     Keyboard.dismiss();
-    onCheck({ draft: draft.trim(), platform, audience });
+    onCheck({
+      draft: draft.trim(),
+      platform,
+      platformOther: platform === 'Other' ? platformOther.trim() : undefined,
+      audience,
+    });
   }
+
+  // Short reason beside the disabled Check button, matching what is missing.
+  const checkHelper = draft.trim().length === 0
+    ? 'Write or paste a post above to check it.'
+    : needsPlatformName
+      ? 'Name the platform above to check it.'
+      : null;
 
   // Clearing is immediate; the snackbar puts the draft back if it was a mistake.
   function clearDraft() {
@@ -199,9 +217,34 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
         </View>
 
         <View style={styles.settingsCard}>
-          <ChoiceGroup label="Platform" options={platforms} value={platform} onChange={setPlatform} />
+          <View style={styles.settingsSection}>
+            <ChoiceGroup label="Platform" options={platforms} value={platform} onChange={setPlatform} />
+            {platform === 'Other' && (
+              <View style={styles.otherField}>
+                <Text style={styles.otherLabel}>Platform name</Text>
+                <TextInput
+                  accessibilityLabel="Platform name"
+                  placeholder="e.g. Threads, X, TikTok"
+                  placeholderTextColor={theme.colors.muted}
+                  autoCapitalize="words"
+                  value={platformOther}
+                  onChangeText={setPlatformOther}
+                  style={styles.otherInput}
+                />
+              </View>
+            )}
+            <Text style={styles.helper}>
+              Every platform runs the same check. The audience you pick is who Lens assumes can see it.
+            </Text>
+          </View>
           <View style={styles.settingsDivider} />
-          <ChoiceGroup label="Audience" options={audiences} value={audience} onChange={setAudience} />
+          <ChoiceGroup
+            label="Audience"
+            options={audiences}
+            value={audience}
+            onChange={setAudience}
+            optionLabel={(option) => audienceLabel(platform, option)}
+          />
         </View>
 
         <View style={styles.samples}>
@@ -235,8 +278,8 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
       )}
 
       <View style={styles.action}>
-        {!canCheck && (
-          <Text style={styles.checkHelper}>Write or paste a post above to check it.</Text>
+        {!canCheck && checkHelper && (
+          <Text style={styles.checkHelper}>{checkHelper}</Text>
         )}
         <PrimaryButton label="Check with Lens" disabled={!canCheck} onPress={checkDraft} />
       </View>
@@ -352,6 +395,24 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.card,
     padding: theme.space.md,
     gap: theme.space.md,
+  },
+  settingsSection: { gap: theme.space.sm },
+  otherField: { gap: theme.space.xs },
+  otherLabel: {
+    color: theme.colors.ink,
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  otherInput: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 12,
+    paddingHorizontal: theme.space.md,
+    color: theme.colors.ink,
+    fontSize: 15,
+    backgroundColor: theme.colors.surface,
   },
   settingsDivider: {
     height: 1,

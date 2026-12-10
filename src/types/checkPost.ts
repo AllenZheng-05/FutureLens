@@ -10,6 +10,8 @@ export type Audience = (typeof audiences)[number];
 export type CheckPostRequest = {
   draft: string;
   platform: Platform;
+  // Name typed when the platform is "Other"; shown on the results.
+  platformOther?: string;
   audience: Audience;
 };
 
