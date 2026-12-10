@@ -7,7 +7,7 @@ import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SuccessBadge } from '../components/SuccessBadge';
 import { TagPill } from '../components/TagPill';
-import { lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
+import { lensOnlyWarns, lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
 
 // Display-ready labels for a saved Lens.
@@ -117,6 +117,7 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
         <Text style={styles.description}>
           Your Lens changes what Check and Footprint flag.
         </Text>
+        <Text style={[styles.description, styles.emphasis]}>{lensOnlyWarns}</Text>
       </ScrollView>
 
       <View style={styles.introAction}>
@@ -177,6 +178,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
+  emphasis: { color: theme.colors.ink, fontWeight: '600' },
 
   // Original action styling retained for the saved Lens screen.
   action: { paddingHorizontal: theme.space.sm, paddingVertical: theme.space.sm },

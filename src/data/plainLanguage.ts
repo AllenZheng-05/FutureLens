@@ -15,3 +15,6 @@ export const lensSectionDescriptions = {
   topics: 'Topics Lens warns you about',
   sharing: 'Who should see posts on each topic',
 } as const;
+
+// What the Lens never does (L5).
+export const lensOnlyWarns = 'Lens only warns you. It never changes your privacy settings.';
