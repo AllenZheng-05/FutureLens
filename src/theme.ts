@@ -6,7 +6,8 @@ export const theme = {
     ink: '#1B1F3B',
     heading: '#000000',
     secondaryText: '#6B7280',
-    accentText: '#7C8CE6',
+    // Darkened from #7C8CE6 (3.1:1 on white) to pass 4.5:1 for text.
+    accentText: '#5560C8',
     accountInk: '#1B1B3A',
     accountMuted: '#6B6D85',
     accountBorder: '#B8BAD0',
@@ -20,6 +21,12 @@ export const theme = {
     backdrop: 'rgba(27, 31, 59, 0.4)',
     chipFill: '#ECEBFC',
     avatarFill: '#ECECFF',
+    // Lavender tints for illustrations and the composer card, lightest first.
+    tintSubtle: '#F1F0FF',
+    tintSoft: '#EAE9FF',
+    tintStrong: '#E4E1FF',
+    tintBorder: '#DCD9FF',
+    tintRing: '#D8D7FA',
     highFill: '#FCE4E4',
     highText: '#B91C1C',
     highDot: '#CE3C3C',
@@ -32,4 +39,16 @@ export const theme = {
   },
   space: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
   radius: { button: 14, card: 16, chip: 24 },
+  // One type scale for the whole app. Spread into styles: { ...theme.type.body }.
+  type: {
+    title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
+    heading: { fontSize: 24, lineHeight: 32, fontWeight: '700' },
+    navTitle: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
+    cardTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+    body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
+    small: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+    tab: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  },
+  // Minimum touch target (Apple HIG 44 pt, Material 48 dp ≈ 44 pt here).
+  minTouch: 44,
 } as const;

@@ -11,6 +11,7 @@ import { findingFilters, findingSourceLine } from '../data/demoFootprintFindings
 import { activeFootprintGoalIds, findingInGoalView, groupFindingsByPriority } from '../data/footprintGoals';
 import { demoScan } from '../data/demoScan';
 import { findingActions, isFixedResolution, resolutionLabels } from '../data/findingActions';
+import { screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
 import type { DemoFootprintFinding, FindingFilter, FindingRisk, Resolution, ResolutionNotice } from '../types/footprint';
 import type { GoalId } from '../types/lens';
@@ -117,6 +118,7 @@ export function FootprintResultsScreen({
       <StatusBar barStyle="dark-content" />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
         <Text accessibilityRole="header" style={styles.title}>Footprint</Text>
+        <Text style={styles.plainSubtitle}>{screenSubtitles.footprintResults}</Text>
         <Text style={styles.subtitle}>Demo · Scanned just now · {demoScan.postCount.toLocaleString('en-US')} posts</Text>
         <Text style={styles.subtitle}>From {scannedLabel}</Text>
       </View>
@@ -298,8 +300,9 @@ export function FootprintResultsScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   header: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.md },
-  title: { color: theme.colors.ink, fontSize: 28, fontWeight: '700', lineHeight: 34 },
-  subtitle: { marginTop: theme.space.xs, color: theme.colors.ink600, fontSize: 13, lineHeight: 18 },
+  title: { color: theme.colors.ink, ...theme.type.title },
+  plainSubtitle: { marginTop: theme.space.xs, color: theme.colors.ink, ...theme.type.small },
+  subtitle: { marginTop: theme.space.xs, color: theme.colors.ink600, ...theme.type.small },
   content: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.xl },
   summary: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, borderWidth: 1, borderColor: theme.colors.accountBorder, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
   sectionTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },

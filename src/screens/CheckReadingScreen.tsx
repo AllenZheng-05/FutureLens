@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BackHeader } from '../components/BackHeader';
+import { riskLevelLabels } from '../components/RiskBadge';
 import { FixActionSheet } from '../components/FixActionSheet';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
@@ -80,10 +81,15 @@ export function CheckReadingScreen({
                 ]}
               >
                 <View style={styles.readerText}>
-                  <Text numberOfLines={1} style={styles.readerLabel}>{reader.label}</Text>
+                  <Text numberOfLines={2} style={styles.readerLabel}>{reader.label}</Text>
                   {reader.inLens && <Text style={styles.lensTag}>In your Lens</Text>}
                 </View>
-                <View accessible={false} style={[styles.dot, { backgroundColor: theme.colors[`${reader.risk}Dot`] }]} />
+                <View accessible={false} style={styles.riskTag}>
+                  <View style={[styles.dot, { backgroundColor: theme.colors[`${reader.risk}Dot`] }]} />
+                  <Text style={[styles.riskTagLabel, { color: theme.colors[`${reader.risk}Text`] }]}>
+                    {riskLevelLabels[reader.risk]}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -168,6 +174,8 @@ const styles = StyleSheet.create({
   readerLabel: { color: theme.colors.ink, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   lensTag: { color: theme.colors.primary, fontSize: 10, fontWeight: '600', lineHeight: 13 },
   dot: { width: 10, height: 10, borderRadius: 5 },
+  riskTag: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
+  riskTagLabel: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
   interpretation: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,

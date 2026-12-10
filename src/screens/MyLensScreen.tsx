@@ -7,6 +7,7 @@ import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SuccessBadge } from '../components/SuccessBadge';
 import { TagPill } from '../components/TagPill';
+import { lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
 
 // Display-ready labels for a saved Lens.
@@ -25,10 +26,13 @@ type Props = {
   availableTabs: readonly Tab[];
 };
 
-function SavedSection({ title, labels }: { title: string; labels: readonly string[] }) {
+function SavedSection({ title, description, labels }: { title: string; description?: string; labels: readonly string[] }) {
   return (
     <View style={styles.savedSection}>
-      <Text style={styles.savedSectionTitle}>{title}</Text>
+      <View>
+        <Text style={styles.savedSectionTitle}>{title}</Text>
+        {description && <Text style={styles.savedSectionDescription}>{description}</Text>}
+      </View>
       {labels.length === 0 ? (
         <Text style={styles.savedEmpty}>Skipped</Text>
       ) : (
@@ -70,6 +74,7 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
         <StatusBar barStyle="dark-content" />
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
           <Text accessibilityRole="header" style={styles.title}>My Future Lens</Text>
+          <Text style={styles.subtitle}>{screenSubtitles.myLens}</Text>
         </View>
 
         <ScrollView contentContainerStyle={styles.savedContent}>
@@ -80,9 +85,9 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
               <Text style={styles.statusFocus}>{`Checks focus on ${savedLens.focus}.`}</Text>
             </View>
           </View>
-          <SavedSection title="Goals" labels={savedLens.goals} />
-          <SavedSection title="Perspectives" labels={savedLens.perspectives} />
-          <SavedSection title="Watching for" labels={savedLens.topics} />
+          <SavedSection title="Goals" description={lensSectionDescriptions.goals} labels={savedLens.goals} />
+          <SavedSection title="Perspectives" description={lensSectionDescriptions.perspectives} labels={savedLens.perspectives} />
+          <SavedSection title="Watching for" description={lensSectionDescriptions.topics} labels={savedLens.topics} />
         </ScrollView>
 
         <View style={styles.action}>
@@ -98,6 +103,7 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
       <StatusBar barStyle="dark-content" />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
         <Text accessibilityRole="header" style={styles.title}>Set up my Future Lens</Text>
+        <Text style={styles.subtitle}>{screenSubtitles.myLens}</Text>
       </View>
 
       <ScrollView style={styles.body} contentContainerStyle={styles.content}>
@@ -128,7 +134,8 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   header: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.lg },
-  title: { color: theme.colors.ink, fontSize: 28, fontWeight: '700', lineHeight: 34 },
+  title: { color: theme.colors.ink, ...theme.type.title },
+  subtitle: { marginTop: theme.space.xs, color: theme.colors.ink600, ...theme.type.small },
 
   // Center the introductory illustration and text like Footprint.
   body: { flex: 1 },
@@ -195,6 +202,7 @@ const styles = StyleSheet.create({
   statusFocus: { marginTop: 2, color: theme.colors.ink600, fontSize: 15, lineHeight: 20 },
   savedSection: { gap: theme.space.sm },
   savedSectionTitle: { color: theme.colors.muted, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  savedSectionDescription: { color: theme.colors.secondaryText, ...theme.type.small },
   savedEmpty: { color: theme.colors.secondaryText, fontSize: 15, lineHeight: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
 });
