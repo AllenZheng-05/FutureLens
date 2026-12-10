@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BackHeader } from '../components/BackHeader';
 import { FixActionSheet } from '../components/FixActionSheet';
+import { HighlightedText } from '../components/HighlightedText';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { theme } from '../theme';
@@ -104,7 +105,16 @@ export function CheckReadingScreen({
         )}
 
         <View style={styles.draftBox}>
-          <Text style={styles.draftText}>{request.draft}</Text>
+          <HighlightedText
+            text={request.draft}
+            terms={result.flaggedWords ?? []}
+            style={styles.draftText}
+          />
+          {result.flaggedWords && result.flaggedWords.length > 0 && (
+            <Text style={styles.highlightCaption}>
+              Highlighted words are the ones readers flagged.
+            </Text>
+          )}
         </View>
 
         <Pressable
@@ -201,8 +211,10 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.accountBorder,
     borderRadius: theme.radius.card,
     padding: theme.space.lg,
+    gap: theme.space.sm,
   },
   draftText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
+  highlightCaption: { color: theme.colors.muted, fontSize: 12, lineHeight: 17 },
   postAnyway: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   postAnywayLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm },

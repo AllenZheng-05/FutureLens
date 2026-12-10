@@ -52,6 +52,8 @@ export type PostCheckResult = {
   contexts: readonly FixOption[];
   // The sharing-rules topic this draft falls under, if any.
   topicId?: TopicId;
+  // Words readers flagged, highlighted in the draft on the reading page.
+  flaggedWords?: readonly string[];
 };
 
 // Result after the saved Lens has been applied to it.

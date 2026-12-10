@@ -26,6 +26,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
     draft: 'Can’t wait to take down the board at Thursday’s meeting 💣',
     result: {
       topicId: 'jokes',
+      flaggedWords: ['take down', '💣'],
       readers: [
         {
           id: 'employers',
@@ -130,6 +131,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
     draft: 'Starting a new chapter this summer. Looking forward to learning from the team!',
     result: {
       topicId: 'opinions',
+      flaggedWords: ['new chapter'],
       readers: [
         {
           id: 'employers',
@@ -229,6 +231,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
     draft: 'Morning run on the river trail by my apartment before class ☀️',
     result: {
       topicId: 'location',
+      flaggedWords: ['river trail', 'my apartment'],
       readers: [
         {
           id: 'employers',
