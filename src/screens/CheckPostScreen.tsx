@@ -207,28 +207,20 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
         <View style={styles.samples}>
           <Text accessibilityRole="header" style={styles.sectionLabel}>Try a sample</Text>
           <Text style={styles.helper}>Fictional drafts to explore the preview.</Text>
-          {sampleDrafts.map((sample) => (
-            <Pressable
-              key={sample.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Use sample: ${sample.title}`}
-              accessibilityHint="Replaces your current draft and sharing choices"
-              onPress={() => requestSample(sample)}
-              style={({ pressed }) => [styles.sample, pressed && styles.pressed]}
-            >
-              <View style={styles.sampleRow}>
-                <View style={styles.sampleIcon}>
-                  <Text style={styles.sampleIconText}>✎</Text>
-                </View>
-                <View style={styles.sampleContent}>
-                  <Text style={styles.sampleTitle}>{sample.title}</Text>
-                  <Text numberOfLines={2} style={styles.sampleText}>{sample.draft}</Text>
-                  <Text style={styles.caption}>{sample.platform} · {sample.audience}</Text>
-                </View>
-                <Text style={styles.sampleArrow}>›</Text>
-              </View>
-            </Pressable>
-          ))}
+          <View style={styles.sampleChips}>
+            {sampleDrafts.map((sample) => (
+              <Pressable
+                key={sample.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Use sample: ${sample.title}`}
+                accessibilityHint="Replaces your current draft and sharing choices"
+                onPress={() => requestSample(sample)}
+                style={({ pressed }) => [styles.sampleChip, pressed && styles.pressed]}
+              >
+                <Text style={styles.sampleChipLabel}>{sample.title}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
       </ScrollView>
 
@@ -275,7 +267,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: theme.space.lg,
     paddingTop: theme.space.sm,
-    paddingBottom: theme.space.xl,
+    paddingBottom: theme.space.xl * 2,
     gap: theme.space.lg,
   },
 
@@ -328,7 +320,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.space.sm,
   },
   input: {
-    minHeight: 100,
+    minHeight: 140,
     color: theme.colors.ink,
     fontSize: 17,
     lineHeight: 25,
@@ -395,43 +387,25 @@ const styles = StyleSheet.create({
   selectedChipLabel: { color: theme.colors.surface },
 
   samples: { gap: theme.space.sm },
-  sample: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.card,
-    padding: theme.space.md,
-  },
-  sampleRow: {
+  sampleChips: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
     gap: theme.space.sm,
   },
-  sampleIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: '#EEECFF',
-    alignItems: 'center',
+  sampleChip: {
+    minHeight: 44,
     justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.chip,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.surface,
   },
-  sampleIconText: {
-    color: theme.colors.primary,
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  sampleContent: { flex: 1, gap: theme.space.xs },
-  sampleTitle: {
+  sampleChipLabel: {
     color: theme.colors.ink,
     fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-  },
-  sampleText: { color: theme.colors.ink, fontSize: 13, lineHeight: 19 },
-  sampleArrow: {
-    color: theme.colors.primary,
-    fontSize: 26,
-    fontWeight: '400',
+    fontWeight: '500',
+    lineHeight: 18,
   },
 
   action: {
