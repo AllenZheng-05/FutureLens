@@ -6,7 +6,7 @@ import { FixActionSheet } from '../components/FixActionSheet';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { theme } from '../theme';
-import type { CheckPostRequest, FixKind, PostCheckResult } from '../types/checkPost';
+import type { CheckPostRequest, CheckRisk, FixKind, PostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
 
 type Props = {
@@ -22,6 +22,15 @@ type Props = {
 };
 
 const riskRank = checkRiskRank;
+
+const riskLabels: Record<CheckRisk, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+
+// Used when a reader has no authored explanation, e.g. a card added by the Lens.
+const riskFallbacks: Record<CheckRisk, string> = {
+  high: 'A reader could take this the wrong way without more context.',
+  medium: 'A reader might hesitate or ask what you meant.',
+  low: 'Readers are likely to take it as intended.',
+};
 
 // Figma: Check - 5. Reader cards with the selected reader's interpretation shown
 // inline (instead of Check - 5b1's popup), plus the dashed draft preview.
@@ -73,7 +82,17 @@ export function CheckReadingScreen({
               <Text style={styles.readerTitle}>{selected.label}</Text>
               <RiskBadge risk={selected.risk} compact />
             </View>
+            {selected.description && (
+              <Text style={styles.readerDescription}>{selected.description}</Text>
+            )}
             <Text style={styles.reading}>{selected.reading}</Text>
+            <Text style={styles.riskWhy}>
+              <Text style={[styles.riskWhyLead, { color: theme.colors[`${selected.risk}Text`] }]}>
+                Why {riskLabels[selected.risk]}:
+              </Text>
+              {' '}
+              {selected.riskReason ?? riskFallbacks[selected.risk]}
+            </Text>
           </View>
         )}
 
@@ -155,7 +174,18 @@ const styles = StyleSheet.create({
   },
   interpretationHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
   readerTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  readerDescription: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
   reading: { color: theme.colors.ink600, fontSize: 14, lineHeight: 21 },
+  riskWhy: {
+    color: theme.colors.ink600,
+    fontSize: 14,
+    lineHeight: 21,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+    paddingTop: theme.space.sm,
+    marginTop: theme.space.xs,
+  },
+  riskWhyLead: { fontWeight: '700' },
   lensNote: {
     backgroundColor: theme.colors.chipFill,
     borderRadius: theme.radius.card,

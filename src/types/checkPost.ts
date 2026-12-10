@@ -20,8 +20,12 @@ export type CheckRisk = 'high' | 'medium' | 'low';
 export type PostReader = {
   id: string;
   label: string;
+  // One line on who this reader is, shown under their name.
+  description?: string;
   reading: string;
   risk: CheckRisk;
+  // Why this reader landed on their rating, shown under the reading.
+  riskReason?: string;
   perspectiveId?: PerspectiveId;
   inLens?: boolean;
 };

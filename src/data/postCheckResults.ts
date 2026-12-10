@@ -32,6 +32,8 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'A future employer or editor could read “take down” and 💣 as a threat of violence against a board, since nothing shows that you mean winning a debate at a student government meeting.',
           risk: 'high',
+          riskReason:
+            'An employer has no way to know “the board” is a student debate, so “take down” and 💣 read as a threat.',
         },
         {
           id: 'classmates',
@@ -39,6 +41,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'They know Thursday’s meeting is the student government debate. They’ll expect the trash talk and a win.',
           risk: 'low',
+          riskReason: 'They were at the meeting, so the trash talk reads as a joke rather than a threat.',
         },
         {
           id: 'no-context',
@@ -46,6 +49,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'With none of the background, “take down the board” plus a bomb emoji reads as a threat, not a joke.',
           risk: 'high',
+          riskReason: 'A stranger sees only the words and the emoji, and nothing marks this as a joke.',
         },
         {
           id: 'close-friends',
@@ -53,6 +57,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'Inside joke — they get it instantly and might reply with trash talk of their own.',
           risk: 'low',
+          riskReason: 'They know the context and will read the same trash talk you meant.',
         },
       ],
       rewrites: [
@@ -131,6 +136,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'Positive and professional. A future employer reads it as someone excited to keep growing.',
           risk: 'low',
+          riskReason: 'The post is positive and professional, with nothing pointing at a past employer.',
         },
         {
           id: 'classmates',
@@ -138,6 +144,7 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             'They’ll congratulate you and ask for the story behind the move.',
           risk: 'low',
+          riskReason: 'They’ll congratulate you; the only question is what the new chapter is.',
         },
         {
           id: 'no-context',
@@ -145,12 +152,14 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
           reading:
             '“New chapter” sounds like a goodbye with no announcement to match, so people may ask what’s going on.',
           risk: 'medium',
+          riskReason: '“New chapter” announces a change without saying what it is, so strangers fill the gap.',
         },
         {
           id: 'close-friends',
           label: 'Close Friends',
           reading: 'They likely already know. They’ll read it as good news.',
           risk: 'low',
+          riskReason: 'They likely already know about the move.',
         },
       ],
       rewrites: [
@@ -228,12 +237,14 @@ const genericResult: DraftResult = {
       reading:
         'They’ll take the words at face value. Without your tone of voice, a line could read differently than you mean it.',
       risk: 'medium',
+      riskReason: 'Without your tone of voice, a neutral line can read as blunt to a manager.',
     },
     {
       id: 'classmates',
       label: 'Classmates',
       reading: 'They know you and the context, so they’ll likely read it as intended.',
       risk: 'low',
+      riskReason: 'They know you and will fill in the tone you meant.',
     },
     {
       id: 'no-context',
@@ -241,12 +252,14 @@ const genericResult: DraftResult = {
       reading:
         'A stranger sees the post alone. Nuance is easy to miss in a quick scroll — the plainest reading wins.',
       risk: 'medium',
+      riskReason: 'A stranger sees one post with no background, so the plainest reading wins.',
     },
     {
       id: 'close-friends',
       label: 'Close Friends',
       reading: 'They’ll fill in the background and probably reply with support.',
       risk: 'low',
+      riskReason: 'They know you well enough to read it as intended.',
     },
   ],
   rewrites: [],
@@ -272,6 +285,15 @@ const readerPerspective: Partial<Record<string, PerspectiveId>> = {
   employers: 'employers',
   'no-context': 'strangers',
   'close-friends': 'family',
+};
+
+// One line on who each base reader is. Perspective-only cards take their
+// description from the Lens option instead.
+const baseReaderDescriptions: Record<string, string> = {
+  employers: 'Recruiters and managers screening applicants',
+  classmates: 'People in your classes and clubs',
+  'no-context': 'People who see one post without knowing you',
+  'close-friends': 'People close to you who know the context',
 };
 
 // How wide each post audience and each sharing rule is, for the rule check.
@@ -300,6 +322,7 @@ export function buildPostCheckResult(
       ...reader,
       perspectiveId,
       inLens,
+      description: reader.description ?? baseReaderDescriptions[reader.id],
       reading: (topicInLens && base.lensTopicReadings?.[reader.id]) || reader.reading,
     };
   });
@@ -310,9 +333,11 @@ export function buildPostCheckResult(
     .map(perspectiveId => {
       const lensReading = base.lensReadings?.[perspectiveId];
       if (!lensReading) return null;
+      const option = perspectiveOptions.find(entry => entry.id === perspectiveId);
       return {
         id: perspectiveId,
-        label: perspectiveOptions.find(option => option.id === perspectiveId)?.label ?? perspectiveId,
+        label: option?.label ?? perspectiveId,
+        description: option?.description,
         reading: lensReading.reading,
         risk: lensReading.risk,
         perspectiveId,
