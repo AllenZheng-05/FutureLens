@@ -162,7 +162,7 @@ With no Lens saved (fresh app, or never finishing My Lens setup):
 
 Set up once via **My Lens** tab: goal *Land an internship or job*; perspectives
 *Future employers*, *Voters & press*, and *Strangers with no context*; topics
-*Jokes & sarcasm* and *Opinions I may change*; save with default sharing rules.
+*Jokes & sarcasm* and *Opinions that may change*; save with default sharing rules.
 
 1. Re-check the **Student meeting** sample (same text as scenario 1).
 2. Point out, in order:
@@ -186,7 +186,7 @@ Still with that Lens:
 2. Point out: the "Your Lens" note is **gone** — a Friends post already obeys
    the friends-account rule, so the post only looked risky in Public.
 3. Now check the **Career update** sample at its default **Work** audience. The
-   note appears for *Opinions I may change* — Work posts count as public-level,
+   note appears for *Opinions that may change* — Work posts count as public-level,
    so they're checked against the public account's rules, where opinions are
    Friends-only. Checking it again as **Public** behaves the same way.
 
@@ -231,7 +231,7 @@ header Back, and Android back.
 2. **Whose eyes worry you most?** Future employers, Voters & press, Admissions
    officers, Strangers with no context, Family, Old rivals.
 3. **What should Lens watch for?** Politics, Jokes & sarcasm, Partying, Rants
-   about people, Location, Opinions I may change.
+   about people, Location, Opinions that may change.
 4. **Who should see what?** A Public account / Friends account switch, then a
    Public / Friends / Private control for each topic chosen in Step 3. Each
    account keeps its own rules, starting from fixed demo defaults.
@@ -250,8 +250,14 @@ Behavior:
 - Steps 1–3 are multi-select: tap to select, tap again to deselect. Next stays
   disabled until something is selected. Checked states are exposed to
   accessibility tools.
-- Skip for now on Step 1 returns to the introduction. On Steps 2 and 3 it moves
-  to the next step with nothing selected; the summary then shows "Skipped".
+- Skip for now on Steps 1–3 moves to the next step with nothing selected; the
+  summary then shows "Skipped". Header "‹ Back" (and Android back) is the way
+  out of setup. Each step shows "Step N of 4" above a one-color progress bar,
+  and the multi-select steps use square checkboxes with "Choose all that apply".
+- Step 4 says Lens only warns and never changes privacy settings, explains what
+  the public and friends accounts are, and has a Public / Friends / Private
+  legend. Politics and Partying start at Friends; setting a sensitive topic
+  (Politics, Partying, Rants, Location) to Public shows a caution.
 - Choices are kept when moving back and forth between steps. Sharing rules are
   stored for all six topics, so changing Step 3 or switching accounts does not
   lose rules already set. If no topics were chosen, Step 4 says so and Review
@@ -262,15 +268,20 @@ Behavior:
 - Save my Lens stores the choices and opens the confirmation. Done (and Android
   back) returns to the My Lens tab; Try it on a draft opens the Check tab.
 
-**Saved Lens.** After saving, the My Lens tab shows "My Future Lens": a "Your Lens
-is on" card with the focus line, then the saved goals, perspectives, and topics
-as tags. Edit my Lens opens the summary, and Back from it returns to the tab.
-Changes made there stay drafts until Save my Lens is pressed again.
+**Saved Lens.** After saving, the My Lens tab shows "My Future Lens": a card
+with the focus line ("Checks focus on …") and when the Lens is used ("Used when
+you check a post or scan your footprint. Nothing runs in the background."), then
+one card with the saved goals, perspectives, topics, and sharing rules, each
+with a line saying what it affects. Edit my Lens opens the summary, and Back from
+it returns to the tab. Changes made there stay drafts until Save my Lens is
+pressed again: the summary shows an "Unsaved changes" pill with Discard, and the
+My Lens tab reminds you. The first save opens "Your Lens is set"; later saves
+return to the tab with a "Lens saved" confirmation.
 
-The Lens lives in app state for the session only and resets when the app
-restarts. It is not yet applied to post checks: the Figma's "Based on: …" line
-on Check results depends on the teammate-owned results flow. It also does not
-change the Footprint dashboard's preset goal-match flags.
+The saved Lens is stored on the phone with AsyncStorage
+(`src/data/lensStorage.ts`), so it survives an app restart. Check uses it for
+reader order, extra reader cards, topic wording and the sharing-rule note;
+Footprint uses its goals for the goal-match flags.
 
 Code layout:
 

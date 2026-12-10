@@ -1,13 +1,14 @@
-
 import { Image, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { Snackbar } from '../components/Snackbar';
 import { SuccessBadge } from '../components/SuccessBadge';
 import { TagPill } from '../components/TagPill';
-import { lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
+import { lensOnlyWarns, lensSectionDescriptions, lensSectionEffects, lensUsage, screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
 
 // Display-ready labels for a saved Lens.
@@ -16,30 +17,69 @@ export type SavedLensSummary = {
   goals: readonly string[];
   perspectives: readonly string[];
   topics: readonly string[];
+  // One row per watched topic: who it's OK for on each account.
+  rules: readonly { topic: string; publicAccount: string; friendsAccount: string }[];
 };
 
 type Props = {
   savedLens?: SavedLensSummary;
+  // Edits opened from the summary that haven't been saved yet (L7).
+  hasUnsavedChanges?: boolean;
+  // Confirmation after saving, e.g. "Lens saved" (L7).
+  notice?: string;
+  onDismissNotice?: () => void;
   onStartSetup: () => void;
   onEditLens?: () => void;
   onTabPress: (tab: Tab) => void;
   availableTabs: readonly Tab[];
 };
 
-function SavedSection({ title, description, labels }: { title: string; description?: string; labels: readonly string[] }) {
+type SectionProps = { title: string; description: string; effect: string; first?: boolean; children: ReactNode };
+
+// One part of the saved Lens: what it is, what it affects (L8), then its choices.
+function SavedSection({ title, description, effect, first = false, children }: SectionProps) {
   return (
-    <View style={styles.savedSection}>
+    <View style={[styles.savedSection, !first && styles.savedSectionDivider]}>
       <View>
-        <Text style={styles.savedSectionTitle}>{title}</Text>
-        {description && <Text style={styles.savedSectionDescription}>{description}</Text>}
+        <Text accessibilityRole="header" style={styles.savedSectionTitle}>{title}</Text>
+        <Text style={styles.savedSectionDescription}>{description}</Text>
+        <Text style={styles.savedSectionEffect}>{effect}</Text>
       </View>
-      {labels.length === 0 ? (
-        <Text style={styles.savedEmpty}>Skipped</Text>
-      ) : (
-        <View style={styles.tags}>
-          {labels.map(label => <TagPill key={label} label={label} />)}
+      {children}
+    </View>
+  );
+}
+
+function SavedTags({ labels }: { labels: readonly string[] }) {
+  if (labels.length === 0) return <Text style={styles.savedEmpty}>Skipped</Text>;
+  return (
+    <View style={styles.tags}>
+      {labels.map(label => <TagPill key={label} label={label} />)}
+    </View>
+  );
+}
+
+function SavedRules({ rules }: { rules: SavedLensSummary['rules'] }) {
+  if (rules.length === 0) return <Text style={styles.savedEmpty}>No topics to set rules for</Text>;
+  return (
+    <View style={styles.rulesTable}>
+      <View style={styles.ruleRow} accessible={false} importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.ruleTopic, styles.ruleHead]}>Topic</Text>
+        <Text style={[styles.ruleCell, styles.ruleHead]}>Public acct</Text>
+        <Text style={[styles.ruleCell, styles.ruleHead]}>Friends acct</Text>
+      </View>
+      {rules.map(rule => (
+        <View
+          key={rule.topic}
+          accessible
+          accessibilityLabel={`${rule.topic}: ${rule.publicAccount} on your public account, ${rule.friendsAccount} on your friends account`}
+          style={styles.ruleRow}
+        >
+          <Text style={styles.ruleTopic}>{rule.topic}</Text>
+          <Text style={styles.ruleCell}>{rule.publicAccount}</Text>
+          <Text style={styles.ruleCell}>{rule.friendsAccount}</Text>
         </View>
-      )}
+      ))}
     </View>
   );
 }
@@ -65,7 +105,9 @@ function LensIllustration() {
   );
 }
 
-export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, availableTabs }: Props) {
+export function MyLensScreen({
+  savedLens, hasUnsavedChanges = false, notice, onDismissNotice, onStartSetup, onEditLens, onTabPress, availableTabs,
+}: Props) {
   const insets = useSafeAreaInsets();
 
   if (savedLens) {
@@ -78,18 +120,42 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
         </View>
 
         <ScrollView contentContainerStyle={styles.savedContent}>
+          {/* L8: says when the Lens is used instead of the vague "Your Lens is on". */}
           <View style={styles.statusCard}>
-            <SuccessBadge size={40} />
+            <SuccessBadge size={32} />
             <View style={styles.statusText}>
-              <Text style={styles.statusTitle}>Your Lens is on</Text>
-              <Text style={styles.statusFocus}>{`Checks focus on ${savedLens.focus}.`}</Text>
+              <Text style={styles.statusTitle}>{`Checks focus on ${savedLens.focus}`}</Text>
+              <Text style={styles.statusFocus}>{lensUsage}</Text>
             </View>
           </View>
-          <SavedSection title="Goals" description={lensSectionDescriptions.goals} labels={savedLens.goals} />
-          <SavedSection title="Perspectives" description={lensSectionDescriptions.perspectives} labels={savedLens.perspectives} />
-          <SavedSection title="Watching for" description={lensSectionDescriptions.topics} labels={savedLens.topics} />
+          {hasUnsavedChanges && (
+            <View accessibilityLiveRegion="polite" style={styles.unsaved}>
+              <Text style={styles.unsavedText}>
+                You have unsaved changes. Open Edit my Lens to save or discard them.
+              </Text>
+            </View>
+          )}
+          <View style={styles.sectionsCard}>
+            <SavedSection first title="Goals" description={lensSectionDescriptions.goals} effect={lensSectionEffects.goals}>
+              <SavedTags labels={savedLens.goals} />
+            </SavedSection>
+            <SavedSection title="Perspectives" description={lensSectionDescriptions.perspectives} effect={lensSectionEffects.perspectives}>
+              <SavedTags labels={savedLens.perspectives} />
+            </SavedSection>
+            <SavedSection title="Watching for" description={lensSectionDescriptions.topics} effect={lensSectionEffects.topics}>
+              <SavedTags labels={savedLens.topics} />
+            </SavedSection>
+            <SavedSection title="Sharing rules" description={lensSectionDescriptions.sharing} effect={lensSectionEffects.sharing}>
+              <SavedRules rules={savedLens.rules} />
+            </SavedSection>
+          </View>
         </ScrollView>
 
+        {notice && onDismissNotice && (
+          <View style={styles.notice}>
+            <Snackbar message={notice} onDismiss={onDismissNotice} duration={4000} />
+          </View>
+        )}
         <View style={styles.action}>
           <PrimaryButton label="Edit my Lens" onPress={onEditLens ?? onStartSetup} style={styles.savedSetupButton} />
         </View>
@@ -117,6 +183,7 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
         <Text style={styles.description}>
           Your Lens changes what Check and Footprint flag.
         </Text>
+        <Text style={[styles.description, styles.emphasis]}>{lensOnlyWarns}</Text>
       </ScrollView>
 
       <View style={styles.introAction}>
@@ -177,6 +244,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
+  emphasis: { color: theme.colors.ink, fontWeight: '600' },
 
   // Original action styling retained for the saved Lens screen.
   action: { paddingHorizontal: theme.space.sm, paddingVertical: theme.space.sm },
@@ -195,14 +263,26 @@ const styles = StyleSheet.create({
     minHeight: 54,
   },
 
-  savedContent: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.xl, gap: theme.space.lg },
-  statusCard: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.lg, borderWidth: 1, borderColor: theme.colors.primary, borderRadius: theme.radius.card, backgroundColor: theme.colors.chipFill },
+  // L8: one card with dividers instead of loose sections, so there is less empty space.
+  savedContent: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.lg, gap: theme.space.md },
+  statusCard: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, borderWidth: 1, borderColor: theme.colors.primary, borderRadius: theme.radius.card, backgroundColor: theme.colors.chipFill },
   statusText: { flex: 1 },
-  statusTitle: { color: theme.colors.ink, fontSize: 17, fontWeight: '700', lineHeight: 22 },
-  statusFocus: { marginTop: 2, color: theme.colors.ink600, fontSize: 15, lineHeight: 20 },
-  savedSection: { gap: theme.space.sm },
-  savedSectionTitle: { color: theme.colors.muted, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  statusTitle: { color: theme.colors.ink, ...theme.type.cardTitle },
+  statusFocus: { marginTop: 2, color: theme.colors.ink600, ...theme.type.small },
+  unsaved: { borderRadius: 12, backgroundColor: theme.colors.mediumFill, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
+  unsavedText: { color: theme.colors.mediumText, ...theme.type.small, fontWeight: '600' },
+  sectionsCard: { paddingHorizontal: theme.space.lg, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
+  savedSection: { gap: theme.space.sm, paddingVertical: theme.space.md },
+  savedSectionDivider: { borderTopWidth: 1, borderTopColor: theme.colors.border },
+  savedSectionTitle: { color: theme.colors.ink, ...theme.type.cardTitle },
   savedSectionDescription: { color: theme.colors.secondaryText, ...theme.type.small },
+  savedSectionEffect: { marginTop: 2, color: theme.colors.accentText, ...theme.type.small },
   savedEmpty: { color: theme.colors.secondaryText, fontSize: 15, lineHeight: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  rulesTable: { gap: theme.space.xs },
+  ruleRow: { flexDirection: 'row', gap: theme.space.sm },
+  ruleHead: { color: theme.colors.muted, fontSize: 12, fontWeight: '600', lineHeight: 16 },
+  ruleTopic: { flex: 1.4, color: theme.colors.ink, ...theme.type.small },
+  ruleCell: { flex: 1, color: theme.colors.primary, ...theme.type.small, fontWeight: '600' },
+  notice: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.xs },
 });

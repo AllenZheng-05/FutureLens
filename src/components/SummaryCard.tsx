@@ -8,18 +8,21 @@ type Props = {
   title: string;
   // Plain-language line under the title (G2).
   description?: string;
+  // What this setting changes in the app (L8).
+  effect?: string;
   onEdit: () => void;
   children: ReactNode;
 };
 
 // A section of the "Your Lens" review with an Edit link.
-export function SummaryCard({ title, description, onEdit, children }: Props) {
+export function SummaryCard({ title, description, effect, onEdit, children }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           {description && <Text style={styles.description}>{description}</Text>}
+          {effect && <Text style={styles.effect}>{effect}</Text>}
         </View>
         <TextButton label="Edit" accessibilityLabel={`Edit ${title}`} compact onPress={onEdit} />
       </View>
@@ -34,4 +37,5 @@ const styles = StyleSheet.create({
   titleBlock: { flex: 1 },
   title: { color: theme.colors.ink, ...theme.type.cardTitle },
   description: { color: theme.colors.secondaryText, ...theme.type.small },
+  effect: { marginTop: 2, color: theme.colors.accentText, ...theme.type.small },
 });

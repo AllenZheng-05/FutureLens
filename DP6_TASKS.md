@@ -111,6 +111,22 @@ These are the decisions Ram made for C9–C17. Nicholas, use them as a reference
 
 ## My Lens — Adarsh
 
+**Status:** done on branch `dp6-my-lens` (not merged yet): L1–L11. L10's custom text entry, L12 and L13 are justified below.
+
+**New dependency (L1), for the Source document:** `@react-native-async-storage/async-storage` **2.2.0**, the version Expo SDK 58 pins (same as `npx expo install` writes). npm: https://www.npmjs.com/package/@react-native-async-storage/async-storage · source: https://github.com/react-native-async-storage/async-storage. Runs in Expo Go; nothing to build. After pulling, run `npm ci`.
+
+**Justifications for the report**
+- **L10, custom goals:** we added four fixed goals (background check, professional license, starting a business, sports) instead of free text. Every goal maps to wording ("Checks now focus on …") and to tagged Footprint findings; a typed goal has neither, so it would be saved but change nothing, which repeats the "effect is unclear" problem from L8. "Something else" stays as the catch-all.
+- **L12, gear icon over the progress bar:** that button is Expo Go's developer menu, drawn by Expo Go on top of every app during development. It isn't part of Future Lens and doesn't appear in a standalone build.
+- **L13, no profile editing:** the prototype has no user accounts or sign-in, so there is no profile to edit. The Lens itself is the user's editable profile for this app, and it can be changed any time with Edit my Lens.
+
+**Notes for teammates**
+- The Lens is loaded from the phone when the app starts and written on every Save my Lens. Storage lives in `src/data/lensStorage.ts`; unknown IDs from an older save are dropped and missing rules fall back to the defaults, so renaming options won't break a saved Lens.
+- New goals (`background-check`, `license`, `business`, `athletics`) have no demo Footprint findings tagged yet. Allen: add them to `goalIds` on any findings where they fit; nothing else needs to change.
+- Default sharing rules changed: Politics and Partying now start at **Friends** on both accounts (they were Private on the public account). The demo scenarios use Jokes and Opinions, which are unchanged.
+- "Opinions I may change" is now "Opinions that may change"; the Lens note on results picks up the new label automatically.
+- `BackHeader` has an optional `backText` prop that shows "‹ Back" next to the chevron. Only the Lens screens use it; other screens are unchanged.
+
 | ID | Pri | Problem [evaluators] | Fix |
 | --- | --- | --- | --- |
 | L1 | P0 | The Lens disappears when the app restarts [Aalvee, Hoa] | Save it with `@react-native-async-storage/async-storage` (`npx expo install …`; works in Expo Go). Tell Allen the version for the Source document |

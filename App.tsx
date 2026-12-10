@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
@@ -32,13 +32,14 @@ import { demoAccounts } from './src/data/demoAccounts';
 import { demoFootprintFindings, findingsForAccounts } from './src/data/demoFootprintFindings';
 import { immediateResolutions, resolutionLabels } from './src/data/findingActions';
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
-import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
+import { defaultSharingRules, perspectiveOptions, sharingAudienceOptions, topicOptions } from './src/data/lensOptions';
+import { loadSavedLens, storeSavedLens } from './src/data/lensStorage';
 import { buildPostCheckResult } from './src/data/postCheckResults';
 import { readerGroupName } from './src/data/readerGroups';
 import type { CheckPostRequest, CheckRisk, FixKind, FixOption } from './src/types/checkPost';
 import { checkRiskRank } from './src/types/checkPost';
 import type { DemoAccountId, DemoScanRequest, FindingAction, Resolution, ResolutionNotice } from './src/types/footprint';
-import type { GoalId, LensOption, PerspectiveId, SavedLens, SharingRules, TopicId } from './src/types/lens';
+import type { GoalId, LensOption, PerspectiveId, SavedLens, SharingAudience, SharingRules, TopicId } from './src/types/lens';
 
 type LensPage = 'intro' | 'goals' | 'perspectives' | 'topics' | 'sharing' | 'summary' | 'set';
 
@@ -55,13 +56,34 @@ function labelsOf<T extends string>(options: readonly LensOption<T>[], ids: read
   return options.filter(option => ids.includes(option.id)).map(option => option.label);
 }
 
+function audienceLabelOf(audience: SharingAudience) {
+  return sharingAudienceOptions.find(option => option.id === audience)?.label ?? audience;
+}
+
 function summarizeLens(lens: SavedLens): SavedLensSummary {
   return {
     focus: describeLensFocus(lens.goalIds),
     goals: labelsOf(goalOptions, lens.goalIds),
     perspectives: labelsOf(perspectiveOptions, lens.perspectiveIds),
     topics: labelsOf(topicOptions, lens.topicIds),
+    rules: topicOptions
+      .filter(topic => lens.topicIds.includes(topic.id))
+      .map(topic => ({
+        topic: topic.label,
+        publicAccount: audienceLabelOf(lens.rules.public[topic.id]),
+        friendsAccount: audienceLabelOf(lens.rules.friends[topic.id]),
+      })),
   };
+}
+
+// The Lens choices being set up or edited, in the same shape as a saved Lens.
+function lensFromDraft(
+  goalIds: readonly GoalId[],
+  perspectiveIds: readonly PerspectiveId[],
+  topicIds: readonly TopicId[],
+  rules: SharingRules,
+): SavedLens {
+  return { goalIds: [...goalIds], perspectiveIds: [...perspectiveIds], topicIds: [...topicIds], rules };
 }
 
 const availableTabs: readonly Tab[] = ['Check', 'My Lens', 'Footprint'];
@@ -101,6 +123,11 @@ export default function App() {
   const [lensEditCount, setLensEditCount] = useState(0);
   // The last Lens saved from the summary; drafts above can differ until saved again.
   const [savedLens, setSavedLens] = useState<SavedLens | null>(null);
+  // Confirmation on the My Lens tab after saving an edited Lens (L7).
+  const [lensNotice, setLensNotice] = useState<string | null>(null);
+  // Set once the Lens is saved in this session, so a slow load from the phone
+  // never overwrites what the user just saved.
+  const lensSavedThisSession = useRef(false);
   const [footprintPage, setFootprintPage] = useState<FootprintPage>('intro');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -126,6 +153,10 @@ export default function App() {
   const scannedAccountHandles = demoAccounts
     .filter(account => scanAccountIds.includes(account.id))
     .map(account => account.subtitle);
+  // True when a saved Lens exists and the choices opened from Edit differ from it (L7).
+  // Compared by value; IDs keep option order, so equal choices serialize the same.
+  const hasUnsavedLensChanges = savedLens !== null
+    && JSON.stringify(lensFromDraft(lensGoalIds, lensPerspectiveIds, lensTopicIds, lensRules)) !== JSON.stringify(savedLens);
   const showingMyLens = activeTab === 'My Lens' && lensPage === 'intro';
   const showingGoals = activeTab === 'My Lens' && lensPage === 'goals';
   const showingPerspectives = activeTab === 'My Lens' && lensPage === 'perspectives';
@@ -366,12 +397,10 @@ export default function App() {
     advanceLens('perspectives');
   }
 
+  // Skip for now moves on with nothing chosen, like Steps 2 and 3; header Back
+  // is the way out of setup (L2).
   function skipGoals() {
-    if (editingLens) {
-      continueFromGoals([]);
-    } else {
-      setLensPage('intro');
-    }
+    continueFromGoals([]);
   }
 
   function continueFromPerspectives(perspectiveIds: readonly PerspectiveId[]) {
@@ -396,16 +425,58 @@ export default function App() {
     setLensPage(section);
   }
 
-  function saveLens() {
-    setSavedLens({
-      goalIds: [...lensGoalIds],
-      perspectiveIds: [...lensPerspectiveIds],
-      topicIds: [...lensTopicIds],
-      rules: lensRules,
-    });
-    setEditingLens(false);
-    setLensPage('set');
+  // Restores the draft choices from a saved Lens, e.g. after loading or Discard.
+  function applyLensToDraft(lens: SavedLens) {
+    setLensGoalIds(lens.goalIds);
+    setLensPerspectiveIds(lens.perspectiveIds);
+    setLensTopicIds(lens.topicIds);
+    setLensRules(lens.rules);
+    // Remount the step pages so they start from these choices.
+    setLensEditCount(count => count + 1);
   }
+
+  // The first save opens "Your Lens is set"; later saves return to the My Lens
+  // tab with a "Lens saved" confirmation (L7). Either way the Lens is written
+  // to the phone so it survives a restart (L1).
+  function saveLens() {
+    const lens = lensFromDraft(lensGoalIds, lensPerspectiveIds, lensTopicIds, lensRules);
+    const firstSave = savedLens === null;
+    lensSavedThisSession.current = true;
+    setSavedLens(lens);
+    setEditingLens(false);
+    if (firstSave) {
+      setLensNotice(null);
+      setLensPage('set');
+    } else {
+      setLensNotice('Lens saved');
+      setLensPage('intro');
+    }
+    storeSavedLens(lens).then(stored => {
+      if (!stored) setLensNotice('Lens saved for now. This phone couldn’t keep it after a restart.');
+    });
+  }
+
+  // Discard on the summary: back to the saved Lens, dropping unsaved edits (L7).
+  function discardLensChanges() {
+    if (!savedLens) return;
+    applyLensToDraft(savedLens);
+    setEditingLens(false);
+    setLensPage('intro');
+    setLensNotice('Changes discarded');
+  }
+
+  // L1: load the Lens saved on this phone, once, when the app starts.
+  useEffect(() => {
+    let cancelled = false;
+    loadSavedLens().then(lens => {
+      if (cancelled || !lens || lensSavedThisSession.current) return;
+      setSavedLens(lens);
+      applyLensToDraft(lens);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function openSavedLens() {
     setEditingLens(false);
@@ -648,6 +719,9 @@ export default function App() {
         >
           <MyLensScreen
             savedLens={savedLens ? summarizeLens(savedLens) : undefined}
+            hasUnsavedChanges={hasUnsavedLensChanges}
+            notice={lensNotice ?? undefined}
+            onDismissNotice={() => setLensNotice(null)}
             onStartSetup={() => setLensPage('goals')}
             onEditLens={openSavedLens}
             onTabPress={changeTab}
@@ -732,6 +806,9 @@ export default function App() {
             perspectiveIds={lensPerspectiveIds}
             topicIds={lensTopicIds}
             rules={lensRules}
+            hasUnsavedChanges={hasUnsavedLensChanges}
+            backLabel={savedLens ? 'Back to My Lens' : 'Back to sharing rules'}
+            onDiscard={discardLensChanges}
             onBack={lensBack}
             onEdit={editLensSection}
             onSave={saveLens}
