@@ -52,6 +52,7 @@ export function MultiSelectStepScreen<T extends string>({
       <BackHeader
         title="Lens setup"
         backLabel={backLabel}
+        backText="Back"
         onBack={onBack}
         centerContent={<StepProgress current={step} total={totalSteps} label="Lens setup progress" />}
       />

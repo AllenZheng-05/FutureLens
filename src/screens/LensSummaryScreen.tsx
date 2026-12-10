@@ -41,7 +41,7 @@ export function LensSummaryScreen({ goalIds, perspectiveIds, topicIds, rules, on
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
-      <BackHeader title="Your Lens" backLabel="Back to sharing rules" onBack={onBack} />
+      <BackHeader title="Your Lens" backLabel="Back to sharing rules" backText="Back" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>{screenSubtitles.lensSummary}</Text>

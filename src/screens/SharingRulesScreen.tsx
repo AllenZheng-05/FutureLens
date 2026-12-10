@@ -42,6 +42,7 @@ export function SharingRulesScreen({
       <BackHeader
         title="Lens setup"
         backLabel={backLabel}
+        backText="Back"
         onBack={onBack}
         centerContent={<StepProgress current={4} total={4} label="Lens setup progress" />}
       />
