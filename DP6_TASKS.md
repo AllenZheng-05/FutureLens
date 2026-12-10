@@ -20,14 +20,15 @@ These items come from the 16 DP5 peer evaluations (`Team_21.pdf`). Every finding
 
 | Area | Owner |
 | --- | --- |
-| Check a post (C items) | Nicholas |
+| Check a post — composer, check logic, results (C1–C8, C18) | Nicholas |
+| Check a post — fix flow, dialogs, Ready to share (C9–C17) | Ram |
 | My Lens (L items) | Adarsh |
 | Footprint (F items) | Allen |
 | App-wide (G items) + visual polish | Santosh |
 | Phone QA, screenshots, Team document | Ram |
 | Deck, ReadMe and Source documents, demo script | Allen |
 
-How we work: one branch per area, open a PR, and merge with a merge commit (not squash) so everyone's commits count. Before opening a PR, run `npm run typecheck`. If an item won't make it, tell Allen so we can write the justification for the report.
+How we work: one branch per area (`dp6-check-composer`, `dp6-check-fixes`, …), open a PR, and merge with a merge commit (not squash) so everyone's commits count. Before opening a PR, run `npm run typecheck`. If an item won't make it, tell Allen so we can write the justification for the report.
 
 ---
 
@@ -41,7 +42,9 @@ How we work: one branch per area, open a PR, and merge with a merge commit (not 
 | G4 | P0 | Risk shown by color alone [Sohan, Bhavya, Violet] | Text label (High / Medium / Low) next to every risk color. Allen covers the Footprint list (F2) |
 | P1 | P1 | Visual polish | Move hard-coded colors in screens into `theme.ts`, use one type scale, keep card and header styles consistent, check contrast and 44-pt touch targets |
 
-## Check a post — Nicholas
+## Check a post: composer, check logic and results — Nicholas
+
+*C1–C8, C18. Scope: everything up to and including the reading/results page — draft input, samples, the check itself, and how readers and risk are explained.*
 
 | ID | Pri | Problem [evaluators] | Fix |
 | --- | --- | --- | --- |
@@ -53,6 +56,14 @@ How we work: one branch per area, open a PR, and merge with a merge commit (not 
 | C6 | P1 | Reader groups and risk ratings aren't explained; feedback is generic [Alexa, Cristina, Isaac] | One-line description per reader, a "Why this rating" line, and highlighted flagged words for the samples |
 | C7 | P1 | Lens topics (e.g. location) aren't detected in custom drafts; too hard-coded [Darren] | Keyword check per Lens topic for custom drafts; add a third sample (location) |
 | C8 | P1 | Changing the audience doesn't change the results [Darren] | Lower generic risk for Friends and Private audiences; show the audience on the results |
+| C18 | — | Can't check images [Divya] | **Justify:** out of scope for a text-only prototype |
+
+## Check a post: fix flow and Ready to share — Ram
+
+*C9–C17. Scope: everything after the reading page — the fix sheet, rewrite/context choosers, dialogs, and Ready to share.*
+
+| ID | Pri | Problem [evaluators] | Fix |
+| --- | --- | --- | --- |
 | C9 | P0 | No way to edit the post yourself [Cristina, Isaac, Bhavya] | Add an **Edit it myself** fix option that returns to the composer |
 | C10 | P0 | A rewrite replaces the original with no compare or undo [Ihsan] | Show the original once above the options; **Restore my original** on Ready to share |
 | C11 | P1 | Add-context cards repeat the whole draft [Sohan] | Show only the added ending on each card |
@@ -62,7 +73,12 @@ How we work: one branch per area, open a PR, and merge with a merge commit (not 
 | C15 | P1 | After the private fix, the post can still break the Lens rule and the warning disappears [Aalvee, Cristina] | Keep the warning on Ready to share; confirm the audience changed |
 | C16 | P1 | Results don't say they used an older Lens [Aalvee] | Banner "Your Lens changed since this check" + **Check again** |
 | C17 | P1 | Ready to share looks bare [Bhavya] | Post card, platform and audience chips, Copy as the main button |
-| C18 | — | Can't check images [Divya] | **Justify:** out of scope for a text-only prototype |
+
+**Coordination**
+
+- **Reading/results screen:** Nicholas adds reader descriptions, "Why this rating" and the audience label (C6, C8); Ram adds the Lens-changed banner and moves the secondary button (C13, C16). Agree on the layout before either PR merges.
+- **Audience display:** the label on results (C8) and the chips on Ready to share (C17) should use one shared chip style.
+- Ram's QA, screenshots and Team PDF work starts after the P1s merge on Fri, so it doesn't collide with the C9–C17 push.
 
 ## My Lens — Adarsh
 
