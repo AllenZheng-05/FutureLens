@@ -110,6 +110,7 @@ export function CheckReadingScreen({
         descriptions={{
           rewrite: 'A fresh way to say it. Your post is replaced.',
           context: 'Your post stays as written. A clarifying line is added at the end.',
+          edit: 'Back to your draft to change the words yourself, then check again.',
           private: privateHint ?? 'Same post, smaller audience.',
         }}
         onSelect={(kind) => {

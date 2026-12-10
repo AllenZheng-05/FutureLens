@@ -203,8 +203,24 @@ export default function App() {
       setCheckPage('context');
       return;
     }
+    if (kind === 'edit') {
+      editDraftMyself();
+      return;
+    }
     setFinalPost({ ...checkRequest, audience: 'Friends' });
     setCheckPage('ready');
+  }
+
+  // Edit it myself: back to the composer holding the checked draft (same
+  // platform and audience), so the user rewords it and checks again.
+  function editDraftMyself() {
+    if (!checkRequest) return;
+    setComposerSeed(checkRequest);
+    setComposerKey(count => count + 1);
+    setFinalPost(null);
+    setCheckRequest(null);
+    setCheckLens(null);
+    setCheckPage('composer');
   }
 
   function useFixOption(option: FixOption) {

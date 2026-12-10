@@ -36,7 +36,8 @@ export type FixOption = {
 };
 
 // Which fix the user picked from the sheet.
-export type FixKind = 'rewrite' | 'context' | 'private';
+// 'edit' returns to the composer with the draft so the user rewords it themselves.
+export type FixKind = 'rewrite' | 'context' | 'edit' | 'private';
 
 // Severity ordering, for comparing the original draft against a fix option.
 export const checkRiskRank: Record<CheckRisk, number> = { high: 2, medium: 1, low: 0 };
