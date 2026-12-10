@@ -79,7 +79,7 @@ export function AccountSelectionScreen({ onBack, onContinue }: Props) {
             Select at least one account to continue.
           </Text>
         )}
-        <PrimaryButton label="Continue" disabled={selectedAccountIds.length === 0} onPress={continueWithSelection} />
+        <PrimaryButton label="Next" disabled={selectedAccountIds.length === 0} onPress={continueWithSelection} />
       </View>
     </View>
   );

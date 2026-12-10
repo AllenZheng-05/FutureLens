@@ -6,16 +6,21 @@ import { TextButton } from './TextButton';
 
 type Props = {
   title: string;
+  // Plain-language line under the title (G2).
+  description?: string;
   onEdit: () => void;
   children: ReactNode;
 };
 
 // A section of the "Your Lens" review with an Edit link.
-export function SummaryCard({ title, onEdit, children }: Props) {
+export function SummaryCard({ title, description, onEdit, children }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        <View style={styles.titleBlock}>
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          {description && <Text style={styles.description}>{description}</Text>}
+        </View>
         <TextButton label="Edit" accessibilityLabel={`Edit ${title}`} compact onPress={onEdit} />
       </View>
       {children}
@@ -25,6 +30,8 @@ export function SummaryCard({ title, onEdit, children }: Props) {
 
 const styles = StyleSheet.create({
   card: { gap: theme.space.md, padding: theme.space.lg, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: theme.colors.ink, fontSize: 16, fontWeight: '600', lineHeight: 22 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
+  titleBlock: { flex: 1 },
+  title: { color: theme.colors.ink, ...theme.type.cardTitle },
+  description: { color: theme.colors.secondaryText, ...theme.type.small },
 });

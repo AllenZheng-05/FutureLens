@@ -43,11 +43,11 @@ export function PostAnywayDialog({ visible, concernCount, onCancel, onPostAnyway
           <View style={styles.buttons}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back to the readings"
+              accessibilityLabel="Cancel and go back to the readings"
               onPress={onCancel}
               style={({ pressed }) => [styles.button, pressed && styles.pressed]}
             >
-              <Text style={styles.cancelLabel}>Go back</Text>
+              <Text style={styles.cancelLabel}>Cancel</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"

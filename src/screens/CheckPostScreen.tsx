@@ -18,6 +18,7 @@ import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { sampleDrafts } from '../data/sampleDrafts';
+import { screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
 import { audiences, platforms } from '../types/checkPost';
 import type { Audience, CheckPostRequest, Platform as SharingPlatform } from '../types/checkPost';
@@ -102,6 +103,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
       <StatusBar barStyle="dark-content" />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
         <Text accessibilityRole="header" style={styles.title}>Check a post</Text>
+        <Text style={styles.subtitle}>{screenSubtitles.check}</Text>
       </View>
 
       <ScrollView
@@ -196,7 +198,8 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   header: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.lg },
-  title: { color: theme.colors.ink, fontSize: 28, fontWeight: '700', lineHeight: 34 },
+  title: { color: theme.colors.ink, ...theme.type.title },
+  subtitle: { marginTop: theme.space.xs, color: theme.colors.ink600, ...theme.type.small },
 
   content: {
     paddingHorizontal: theme.space.lg,
@@ -206,9 +209,9 @@ const styles = StyleSheet.create({
   },
 
   composer: {
-    backgroundColor: '#F1F0FF',
+    backgroundColor: theme.colors.tintSubtle,
     borderWidth: 1,
-    borderColor: '#DCD9FF',
+    borderColor: theme.colors.tintBorder,
     borderRadius: theme.radius.card,
     padding: theme.space.md,
     gap: theme.space.md,
@@ -222,7 +225,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#E4E1FF',
+    backgroundColor: theme.colors.tintStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },

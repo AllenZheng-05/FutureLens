@@ -117,9 +117,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.ink,
-    fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 34,
+    ...theme.type.title,
   },
   subtitle: {
     marginTop: 14,
@@ -186,7 +184,7 @@ const styles = StyleSheet.create({
     width: 202,
     height: 202,
     borderRadius: 101,
-    backgroundColor: '#EAE9FF',
+    backgroundColor: theme.colors.tintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -196,7 +194,7 @@ const styles = StyleSheet.create({
     borderRadius: 77,
     backgroundColor: theme.colors.surface,
     borderWidth: 2,
-    borderColor: '#D8D7FA',
+    borderColor: theme.colors.tintRing,
     alignItems: 'center',
     justifyContent: 'center',
   },
