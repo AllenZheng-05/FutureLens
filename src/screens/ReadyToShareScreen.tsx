@@ -8,12 +8,16 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { SecondaryButton } from '../components/SecondaryButton';
 import { TextButton } from '../components/TextButton';
 import { theme } from '../theme';
-import type { CheckPostRequest } from '../types/checkPost';
+import type { Audience, CheckPostRequest } from '../types/checkPost';
 
 type Props = {
   post: CheckPostRequest;
   // True when the private-share fix moved the post to a smaller audience.
   audienceChanged: boolean;
+  // The audience the draft was checked with, for the "changed from" confirmation.
+  originalAudience: Audience;
+  // Set when the post still goes wider than the Lens allows for its topic.
+  lensNote?: string;
   // True when a rewrite or context changed the words, so the original can come back.
   canRestore: boolean;
   // True while the original wording is shown in place of the fix.
@@ -28,7 +32,7 @@ type Props = {
 // paste and where. Copy is the one primary action; Done is secondary, stacked
 // above it like Continue without changes / Fix this post on the reading page.
 export function ReadyToShareScreen({
-  post, audienceChanged, canRestore, restored, onToggleOriginal, onBack, onDone,
+  post, audienceChanged, originalAudience, lensNote, canRestore, restored, onToggleOriginal, onBack, onDone,
 }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -76,10 +80,28 @@ export function ReadyToShareScreen({
           />
         )}
 
+        {/* C15: confirm the private fix took effect... */}
         {audienceChanged && (
-          <Text accessibilityLiveRegion="polite" style={styles.note}>
-            Sharing with {post.audience} now, instead of the wider group you started with.
-          </Text>
+          <View accessibilityLiveRegion="polite" style={styles.confirm}>
+            <Text style={styles.confirmLabel}>Audience changed</Text>
+            <Text style={styles.confirmText}>
+              {originalAudience} → {post.audience}. Pick {post.audience} when you post on {post.platform}.
+            </Text>
+          </View>
+        )}
+
+        {/* ...and keep the Lens warning when the post still breaks the rule,
+            instead of letting it disappear after a fix. */}
+        {lensNote && (
+          <View accessibilityLiveRegion="polite" style={styles.warning}>
+            <Text style={styles.warningLabel}>Your Lens</Text>
+            <Text style={styles.warningText}>{lensNote}</Text>
+            <Text style={styles.warningText}>
+              {audienceChanged
+                ? `${post.audience} is the smallest audience Future Lens can set. To follow your Lens, limit it further on ${post.platform}.`
+                : 'You can still share it as is. It’s your call.'}
+            </Text>
+          </View>
         )}
       </ScrollView>
 
@@ -108,6 +130,21 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.md, marginBottom: theme.space.xs },
   postLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   postText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
-  note: { color: theme.colors.ink600, fontSize: 13, lineHeight: 19, textAlign: 'center' },
+  confirm: {
+    gap: theme.space.xs,
+    padding: theme.space.lg,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.lowFill,
+  },
+  confirmLabel: { color: theme.colors.lowText, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  confirmText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20 },
+  warning: {
+    gap: theme.space.xs,
+    padding: theme.space.lg,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.mediumFill,
+  },
+  warningLabel: { color: theme.colors.mediumText, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  warningText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20 },
   action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm, gap: theme.space.sm },
 });

@@ -146,6 +146,13 @@ export default function App() {
   // True when a rewrite or context changed the words of the checked draft.
   const wordingChanged = finalPost !== null && checkRequest !== null
     && finalPost.draft !== checkRequest.draft;
+  // The Lens rule check re-run for the audience being shared with. Uses the
+  // checked draft (its topic doesn't change with a rewrite) and the Lens
+  // snapshot from check time, so the warning stays when a fix doesn't satisfy
+  // the rule, e.g. a Private rule after the Friends fix.
+  const shareLensNote = finalPost && checkRequest
+    ? buildPostCheckResult({ ...checkRequest, audience: finalPost.audience }, checkLens).lensNote
+    : undefined;
   // What Ready to share shows, copies and hands back to the composer.
   const sharedPost = finalPost && checkRequest && restoredOriginal && wordingChanged
     ? { ...finalPost, draft: checkRequest.draft }
@@ -527,6 +534,8 @@ export default function App() {
             <ReadyToShareScreen
               post={sharedPost}
               audienceChanged={audienceChanged}
+              originalAudience={checkRequest?.audience ?? sharedPost.audience}
+              lensNote={shareLensNote}
               canRestore={wordingChanged}
               restored={restoredOriginal}
               onToggleOriginal={() => setRestoredOriginal(value => !value)}
