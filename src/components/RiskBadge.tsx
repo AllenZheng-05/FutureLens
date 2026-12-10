@@ -5,10 +5,13 @@ import type { FindingRisk } from '../types/footprint';
 
 type Props = { risk: FindingRisk; compact?: boolean };
 
+// The text shown with every risk color, so risk is never shown by color alone (G4).
+export const riskLevelLabels: Record<FindingRisk, string> = { high: 'High', medium: 'Medium', low: 'Low' };
+
 const appearances = {
-  high: { label: 'High', width: 65, fill: theme.colors.highFill, text: theme.colors.highText, dot: theme.colors.highDot },
-  medium: { label: 'Medium', width: 86, fill: theme.colors.mediumFill, text: theme.colors.mediumText, dot: theme.colors.mediumDot },
-  low: { label: 'Low', width: 62, fill: theme.colors.lowFill, text: theme.colors.lowText, dot: theme.colors.lowDot },
+  high: { label: riskLevelLabels.high, width: 65, fill: theme.colors.highFill, text: theme.colors.highText, dot: theme.colors.highDot },
+  medium: { label: riskLevelLabels.medium, width: 86, fill: theme.colors.mediumFill, text: theme.colors.mediumText, dot: theme.colors.mediumDot },
+  low: { label: riskLevelLabels.low, width: 62, fill: theme.colors.lowFill, text: theme.colors.lowText, dot: theme.colors.lowDot },
 } as const;
 
 export function RiskBadge({ risk, compact = false }: Props) {
