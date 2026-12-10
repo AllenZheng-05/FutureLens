@@ -115,6 +115,8 @@ export default function App() {
   // Set once the Lens is saved in this session, so a slow load from the phone
   // never overwrites what the user just saved.
   const lensSavedThisSession = useRef(false);
+  // Confirmation on the My Lens tab after saving an edited Lens (L7).
+  const [lensNotice, setLensNotice] = useState<string | null>(null);
   const [footprintPage, setFootprintPage] = useState<FootprintPage>('intro');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -140,6 +142,10 @@ export default function App() {
   const scannedAccountHandles = demoAccounts
     .filter(account => scanAccountIds.includes(account.id))
     .map(account => account.subtitle);
+  // True when a saved Lens exists and the choices opened from Edit differ from it (L7).
+  // Compared by value; IDs keep option order, so equal choices serialize the same.
+  const hasUnsavedLensChanges = savedLens !== null
+    && JSON.stringify(lensFromDraft(lensGoalIds, lensPerspectiveIds, lensTopicIds, lensRules)) !== JSON.stringify(savedLens);
   const showingMyLens = activeTab === 'My Lens' && lensPage === 'intro';
   const showingGoals = activeTab === 'My Lens' && lensPage === 'goals';
   const showingPerspectives = activeTab === 'My Lens' && lensPage === 'perspectives';
@@ -408,7 +414,7 @@ export default function App() {
     setLensPage(section);
   }
 
-  // Restores the draft choices from a saved Lens, e.g. after loading it.
+  // Restores the draft choices from a saved Lens, e.g. after loading or Discard.
   function applyLensToDraft(lens: SavedLens) {
     setLensGoalIds(lens.goalIds);
     setLensPerspectiveIds(lens.perspectiveIds);
@@ -418,14 +424,34 @@ export default function App() {
     setLensEditCount(count => count + 1);
   }
 
-  // The Lens is written to the phone so it survives a restart (L1).
+  // The first save opens "Your Lens is set"; later saves return to the My Lens
+  // tab with a "Lens saved" confirmation (L7). Either way the Lens is written
+  // to the phone so it survives a restart (L1).
   function saveLens() {
     const lens = lensFromDraft(lensGoalIds, lensPerspectiveIds, lensTopicIds, lensRules);
+    const firstSave = savedLens === null;
     lensSavedThisSession.current = true;
     setSavedLens(lens);
     setEditingLens(false);
-    setLensPage('set');
-    storeSavedLens(lens);
+    if (firstSave) {
+      setLensNotice(null);
+      setLensPage('set');
+    } else {
+      setLensNotice('Lens saved');
+      setLensPage('intro');
+    }
+    storeSavedLens(lens).then(stored => {
+      if (!stored) setLensNotice('Lens saved for now. This phone couldn’t keep it after a restart.');
+    });
+  }
+
+  // Discard on the summary: back to the saved Lens, dropping unsaved edits (L7).
+  function discardLensChanges() {
+    if (!savedLens) return;
+    applyLensToDraft(savedLens);
+    setEditingLens(false);
+    setLensPage('intro');
+    setLensNotice('Changes discarded');
   }
 
   // L1: load the Lens saved on this phone, once, when the app starts.
@@ -682,6 +708,9 @@ export default function App() {
         >
           <MyLensScreen
             savedLens={savedLens ? summarizeLens(savedLens) : undefined}
+            hasUnsavedChanges={hasUnsavedLensChanges}
+            notice={lensNotice ?? undefined}
+            onDismissNotice={() => setLensNotice(null)}
             onStartSetup={() => setLensPage('goals')}
             onEditLens={openSavedLens}
             onTabPress={changeTab}
@@ -766,6 +795,9 @@ export default function App() {
             perspectiveIds={lensPerspectiveIds}
             topicIds={lensTopicIds}
             rules={lensRules}
+            hasUnsavedChanges={hasUnsavedLensChanges}
+            backLabel={savedLens ? 'Back to My Lens' : 'Back to sharing rules'}
+            onDiscard={discardLensChanges}
             onBack={lensBack}
             onEdit={editLensSection}
             onSave={saveLens}

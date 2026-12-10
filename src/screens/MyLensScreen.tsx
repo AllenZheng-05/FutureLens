@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { Snackbar } from '../components/Snackbar';
 import { SuccessBadge } from '../components/SuccessBadge';
 import { TagPill } from '../components/TagPill';
 import { lensOnlyWarns, lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
@@ -20,6 +21,11 @@ export type SavedLensSummary = {
 
 type Props = {
   savedLens?: SavedLensSummary;
+  // Edits opened from the summary that haven't been saved yet (L7).
+  hasUnsavedChanges?: boolean;
+  // Confirmation after saving, e.g. "Lens saved" (L7).
+  notice?: string;
+  onDismissNotice?: () => void;
   onStartSetup: () => void;
   onEditLens?: () => void;
   onTabPress: (tab: Tab) => void;
@@ -65,7 +71,9 @@ function LensIllustration() {
   );
 }
 
-export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, availableTabs }: Props) {
+export function MyLensScreen({
+  savedLens, hasUnsavedChanges = false, notice, onDismissNotice, onStartSetup, onEditLens, onTabPress, availableTabs,
+}: Props) {
   const insets = useSafeAreaInsets();
 
   if (savedLens) {
@@ -85,11 +93,23 @@ export function MyLensScreen({ savedLens, onStartSetup, onEditLens, onTabPress, 
               <Text style={styles.statusFocus}>{`Checks focus on ${savedLens.focus}.`}</Text>
             </View>
           </View>
+          {hasUnsavedChanges && (
+            <View accessibilityLiveRegion="polite" style={styles.unsaved}>
+              <Text style={styles.unsavedText}>
+                You have unsaved changes. Open Edit my Lens to save or discard them.
+              </Text>
+            </View>
+          )}
           <SavedSection title="Goals" description={lensSectionDescriptions.goals} labels={savedLens.goals} />
           <SavedSection title="Perspectives" description={lensSectionDescriptions.perspectives} labels={savedLens.perspectives} />
           <SavedSection title="Watching for" description={lensSectionDescriptions.topics} labels={savedLens.topics} />
         </ScrollView>
 
+        {notice && onDismissNotice && (
+          <View style={styles.notice}>
+            <Snackbar message={notice} onDismiss={onDismissNotice} duration={4000} />
+          </View>
+        )}
         <View style={styles.action}>
           <PrimaryButton label="Edit my Lens" onPress={onEditLens ?? onStartSetup} style={styles.savedSetupButton} />
         </View>
@@ -207,4 +227,7 @@ const styles = StyleSheet.create({
   savedSectionDescription: { color: theme.colors.secondaryText, ...theme.type.small },
   savedEmpty: { color: theme.colors.secondaryText, fontSize: 15, lineHeight: 20 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
+  unsaved: { borderRadius: 12, backgroundColor: theme.colors.mediumFill, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md },
+  unsavedText: { color: theme.colors.mediumText, ...theme.type.small, fontWeight: '600' },
+  notice: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.xs },
 });

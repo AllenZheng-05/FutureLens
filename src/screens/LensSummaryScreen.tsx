@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHeader } from '../components/BackHeader';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SummaryCard } from '../components/SummaryCard';
+import { TextButton } from '../components/TextButton';
 import { TagPill } from '../components/TagPill';
 import { goalOptions } from '../data/goalOptions';
 import { lensSectionDescriptions, screenSubtitles } from '../data/plainLanguage';
@@ -18,6 +19,10 @@ type Props = {
   perspectiveIds: readonly PerspectiveId[];
   topicIds: readonly TopicId[];
   rules: SharingRules;
+  // True when a Lens is already saved and these choices differ from it (L7).
+  hasUnsavedChanges?: boolean;
+  backLabel?: string;
+  onDiscard?: () => void;
   onBack: () => void;
   onEdit: (section: LensSection) => void;
   onSave: () => void;
@@ -34,17 +39,30 @@ function Tags<T extends string>({ options, ids }: { options: readonly LensOption
 }
 
 // "Your Lens": review of all four setup steps before saving.
-export function LensSummaryScreen({ goalIds, perspectiveIds, topicIds, rules, onBack, onEdit, onSave }: Props) {
+export function LensSummaryScreen({
+  goalIds, perspectiveIds, topicIds, rules, hasUnsavedChanges = false, backLabel = 'Back to sharing rules', onDiscard, onBack, onEdit, onSave,
+}: Props) {
   const insets = useSafeAreaInsets();
   const topics = topicOptions.filter(topic => topicIds.includes(topic.id));
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle="dark-content" />
-      <BackHeader title="Your Lens" backLabel="Back to sharing rules" backText="Back" onBack={onBack} />
+      <BackHeader title="Your Lens" backLabel={backLabel} backText="Back" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>{screenSubtitles.lensSummary}</Text>
+        {hasUnsavedChanges && (
+          <View accessibilityLiveRegion="polite" style={styles.unsavedRow}>
+            <View style={styles.unsavedPill}>
+              <Text style={styles.unsavedText}>Unsaved changes</Text>
+            </View>
+            <Text style={styles.unsavedHint}>Save to use them in checks.</Text>
+            {onDiscard && (
+              <TextButton label="Discard" accessibilityLabel="Discard unsaved changes" compact onPress={onDiscard} />
+            )}
+          </View>
+        )}
 
         <SummaryCard title="Goals" description={lensSectionDescriptions.goals} onEdit={() => onEdit('goals')}>
           <Tags options={goalOptions} ids={goalIds} />
@@ -86,6 +104,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.sm, paddingBottom: theme.space.xl, gap: theme.space.md },
   subtitle: { paddingHorizontal: theme.space.xs, marginBottom: theme.space.xs, color: theme.colors.secondaryText, fontSize: 15, lineHeight: 22 },
+  unsavedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.xs },
+  unsavedPill: { borderRadius: theme.radius.chip, backgroundColor: theme.colors.mediumFill, paddingHorizontal: theme.space.md, paddingVertical: 4 },
+  unsavedText: { color: theme.colors.mediumText, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  unsavedHint: { flex: 1, color: theme.colors.secondaryText, ...theme.type.small },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm },
   empty: { color: theme.colors.secondaryText, fontSize: 15, lineHeight: 20 },
   account: { gap: theme.space.xs },
