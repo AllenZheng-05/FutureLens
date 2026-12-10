@@ -1,4 +1,5 @@
 import { perspectiveOptions, topicOptions } from './lensOptions';
+import { detectTopic } from './topicKeywords';
 import type { LensAccount, PerspectiveId, SavedLens, SharingAudience } from '../types/lens';
 import type {
   Audience,
@@ -224,6 +225,101 @@ const resultsByDraft: readonly { draft: string; result: DraftResult }[] = [
       },
     },
   },
+  {
+    draft: 'Morning run on the river trail by my apartment before class ☀️',
+    result: {
+      topicId: 'location',
+      readers: [
+        {
+          id: 'employers',
+          label: 'Employers',
+          reading:
+            'Friendly and harmless on its face, but it names the area you live in and the time you’re out — details a manager doesn’t need.',
+          risk: 'medium',
+          riskReason:
+            'A future employer learns where you live and when you leave in the morning, which is more than a resume would show.',
+        },
+        {
+          id: 'classmates',
+          label: 'Classmates',
+          reading: 'They probably run the same route before class. Nothing here is surprising.',
+          risk: 'low',
+          riskReason: 'They share the campus routine, so this reads as an ordinary morning.',
+        },
+        {
+          id: 'no-context',
+          label: 'No Context',
+          reading:
+            'A stranger now knows roughly where you live and when you’re out running alone.',
+          risk: 'high',
+          riskReason:
+            'Two details — the neighborhood and the morning routine — add up to when and where to find you.',
+        },
+        {
+          id: 'close-friends',
+          label: 'Close Friends',
+          reading: 'They know your route already and may ask to join next time.',
+          risk: 'low',
+          riskReason: 'They know the area and the routine, so nothing here is new to them.',
+        },
+      ],
+      rewrites: [
+        {
+          id: 'rw-1',
+          text: 'Morning run before class ☀️',
+          risk: 'low',
+          why: 'Keeps the routine and drops the place — nobody can tell where you were.',
+        },
+        {
+          id: 'rw-2',
+          text: 'Six miles before my 9 a.m. class. The semester is off to a good start.',
+          risk: 'low',
+          why: 'Talks about the run and the morning without naming where it happened.',
+        },
+        {
+          id: 'rw-3',
+          text: 'River trail run this morning — finally a cool one ☀️',
+          risk: 'medium',
+          why: 'Drops your apartment, but the trail still narrows down the area if someone knows the city.',
+        },
+      ],
+      contexts: [
+        {
+          id: 'cx-1',
+          text: 'Morning run on the river trail by my apartment before class ☀️ (just the view — not posting my address)',
+          risk: 'low',
+          why: 'Keeps your words and tells readers the address isn’t included, which lowers the worry.',
+        },
+        {
+          id: 'cx-2',
+          text: 'Morning run on the river trail by my apartment before class ☀️ #running #morningroutine',
+          risk: 'medium',
+          why: 'Tags sort the post into running content, but they don’t remove the location detail.',
+        },
+      ],
+      lensReadings: {
+        'voters-press': {
+          reading: 'Local color rather than news — though a neighborhood account might reshare it.',
+          risk: 'low',
+        },
+        admissions: {
+          reading: 'Nothing admissions officers would flag; it reads as a normal student routine.',
+          risk: 'low',
+        },
+        rivals: {
+          reading:
+            'Someone who wants to find you now has an area and a time to start from.',
+          risk: 'medium',
+        },
+      },
+      lensTopicReadings: {
+        employers:
+          'You told Lens to watch location. This post names your apartment and your morning route — together, they point at where you live.',
+        'no-context':
+          'You told Lens to watch location, and this is why: a stranger could work out the area you live in and when you leave.',
+      },
+    },
+  },
 ];
 
 // Used for any draft the user wrote themselves: the four readers still give a
@@ -310,7 +406,10 @@ export function buildPostCheckResult(
   request: CheckPostRequest,
   lens: SavedLens | null,
 ): LensAwarePostCheckResult {
-  const base = resultsByDraft.find(entry => entry.draft === request.draft)?.result ?? genericResult;
+  const preset = resultsByDraft.find(entry => entry.draft === request.draft)?.result;
+  // A custom draft still gets a topic when its wording matches one the Lens
+  // watches, so the Lens note and topic-aware readings can fire. Presets win.
+  const base: DraftResult = preset ?? { ...genericResult, topicId: detectTopic(request.draft) };
   if (!lens) return base;
 
   const topicInLens = !!base.topicId && lens.topicIds.includes(base.topicId);
