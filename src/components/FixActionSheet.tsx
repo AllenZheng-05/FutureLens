@@ -26,6 +26,9 @@ export function FixActionSheet({
   const options: readonly { kind: FixKind; label: string }[] = [
     hasRewrites ? { kind: 'rewrite', label: 'Rewrite it' } : null,
     hasContexts ? { kind: 'context', label: 'Add context' } : null,
+    // DP6 (C9): always offered, so a custom draft with no presets still has a
+    // wording fix, and nobody is forced into our suggestions.
+    { kind: 'edit', label: 'Edit it myself' },
     { kind: 'private', label: 'Share somewhere more private' },
   ].filter(Boolean) as readonly { kind: FixKind; label: string }[];
 

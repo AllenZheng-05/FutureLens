@@ -80,6 +80,33 @@ How we work: one branch per area (`dp6-check-composer`, `dp6-check-fixes`, …),
 - **Audience display:** the label on results (C8) and the chips on Ready to share (C17) should use one shared chip style.
 - Ram's QA, screenshots and Team PDF work starts after the P1s merge on Fri, so it doesn't collide with the C9–C17 push.
 
+### Design notes for C9–C17 (branch `dp6-check-fixes`, built from `main`)
+
+These are the decisions Ram made for C9–C17. Nicholas, use them as a reference for the reading page and wherever your work touches these flows.
+
+**Wording**
+- Nothing is called "Post" anymore. Future Lens never publishes, so the unchanged path is **Continue without changes**, and the dialog button is **Continue**. The dialog and Ready to share both say "Future Lens doesn't post for you" (C12). Please don't add new "Post …" labels.
+- When we name reader groups in a sentence, use `readerGroupName()` from `src/data/readerGroups.ts`. Card labels like "No Context" read badly in a sentence, so it says "No-context readers" instead. `joinGroupNames()` gives "A, B and C". The dialog lists the groups rated medium or high, worst first (C14).
+
+**Buttons and layout**
+- Bottom bar pattern: the secondary choice uses `SecondaryButton` (outlined) stacked **directly above** the `PrimaryButton`, in the screen's fixed `action` bar, never at the end of the scroll. The reading page has Continue without changes above Fix this post (C13). Ready to share has Done above Copy post (C17). If you add actions to the reading page, keep that bar to those two buttons.
+- Post facts (platform, audience, topic) use `InfoChip` from `src/components/InfoChip.tsx`. It copies the `metaItem`/`metaChip` style from `dp6-check-composer`, so the reading page can switch its inline chips to `<InfoChip label="Audience" value={…} />` without any visual change. That gives us "one shared chip style" (C8 + C17).
+- Banners above the results use the medium (amber) fill with a short sentence and an optional compact `TextButton`. See the Lens-changed banner (C16), which is the first thing in the reading page's scroll.
+
+**Fix flow**
+- **Edit it myself** (`FixKind` `'edit'`) is always in the fix sheet, even for custom drafts with no presets. It reopens the composer through the existing `composerSeed`/`composerKey` remount, with the checked draft, platform and audience (C9). If the composer gains new fields (for example `platformOther`), they come back automatically, because the whole `CheckPostRequest` is the seed.
+- The rewrite and context choosers show **Your original** once at the top, with its risk badge. Option cards don't repeat it (C10). Context cards show only the ending they add, under "Adds at the end". They fall back to the full text if an option doesn't start with the original draft, so keep preset contexts in the form *original + ending* (C11).
+- **Restore my original** on Ready to share is a toggle, so the fix can be reapplied. App state is `restoredOriginal`, and `sharedPost` is what Ready to share shows, copies and hands back to the composer (C10).
+
+**Lens behavior**
+- Results still use the Lens snapshot from check time (`checkLens`). If the Lens is saved again, `lensChanged` (compared by value) shows "Your Lens changed since this check" with **Check again**, which reruns `runCheck` on the same draft (C16).
+- Ready to share reruns the Lens rule check with `buildPostCheckResult({ ...checkRequest, audience: finalPost.audience }, checkLens)`. It uses the **original draft** with the **final audience**, because a rewrite doesn't change the topic. The warning stays when the fix doesn't satisfy the rule (a Private rule after the Friends fix). An audience change is confirmed as "Public → Friends" (C15). If your topic detection changes `lensNote`, this picks it up automatically.
+
+**To do when the two branches merge** (the branches are independent; merging is a separate task)
+- A test merge conflicts only in `CheckReadingScreen.tsx` (imports, the bottom bar, styles). Keep both sides. My branch removes the old in-scroll Post anyway link, and yours adds the chips, highlights and "Why" line.
+- Ready to share currently shows the raw `post.platform` and `post.audience`. After the merge, switch both to `platformLabel(post)` and `audienceLabel(post.platform, post.audience)` from `checkLabels.ts`, and use the same helpers in the "Audience changed" and "paste it into …" lines, so they match the composer (for example "Connections").
+- Optionally, replace the reading page's inline `metaItem` chips with `InfoChip`.
+
 ## My Lens — Adarsh
 
 | ID | Pri | Problem [evaluators] | Fix |

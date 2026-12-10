@@ -4,7 +4,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 
 import type { Tab } from './src/components/BottomTabs';
 import { DeleteConfirmDialog } from './src/components/DeleteConfirmDialog';
-import { PostAnywayDialog } from './src/components/PostAnywayDialog';
+import { ContinueUnchangedDialog } from './src/components/ContinueUnchangedDialog';
 import { ScanConfirmationSheet } from './src/components/ScanConfirmationSheet';
 import { AccountSelectionScreen } from './src/screens/AccountSelectionScreen';
 import { CheckLoadingScreen } from './src/screens/CheckLoadingScreen';
@@ -34,6 +34,7 @@ import { immediateResolutions, resolutionLabels } from './src/data/findingAction
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
 import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
 import { buildPostCheckResult } from './src/data/postCheckResults';
+import { readerGroupName } from './src/data/readerGroups';
 import type { CheckPostRequest, CheckRisk, FixKind, FixOption } from './src/types/checkPost';
 import { checkRiskRank } from './src/types/checkPost';
 import type { DemoAccountId, DemoScanRequest, FindingAction, Resolution, ResolutionNotice } from './src/types/footprint';
@@ -79,14 +80,16 @@ export default function App() {
   const [checkRequest, setCheckRequest] = useState<CheckPostRequest | null>(null);
   // The post the user settled on (maybe rewritten or with context), shown on Ready to share.
   const [finalPost, setFinalPost] = useState<CheckPostRequest | null>(null);
+  // Restore my original on Ready to share: shows the checked wording in place of the fix.
+  const [restoredOriginal, setRestoredOriginal] = useState(false);
   // Snapshot of the saved Lens taken at check time, so results stay stable
   // while reviewing even if the Lens is edited on another tab.
   const [checkLens, setCheckLens] = useState<SavedLens | null>(null);
   // Seed for a composer remount, e.g. when a rewrite from the results replaces the draft.
   const [composerSeed, setComposerSeed] = useState<CheckPostRequest | null>(null);
   const [composerKey, setComposerKey] = useState(0);
-  // Confirms Post anyway when some readers could misread the unchanged draft.
-  const [showPostAnywayConfirm, setShowPostAnywayConfirm] = useState(false);
+  // Confirms Continue without changes when some readers could misread the unchanged draft.
+  const [showContinueConfirm, setShowContinueConfirm] = useState(false);
   const [lensPage, setLensPage] = useState<LensPage>('intro');
   const [lensGoalIds, setLensGoalIds] = useState<readonly GoalId[]>([]);
   const [lensPerspectiveIds, setLensPerspectiveIds] = useState<readonly PerspectiveId[]>([]);
@@ -140,6 +143,24 @@ export default function App() {
   // True when the private-share fix moved the post to a smaller audience.
   const audienceChanged = finalPost !== null && checkRequest !== null
     && finalPost.audience !== checkRequest.audience;
+  // True when a rewrite or context changed the words of the checked draft.
+  const wordingChanged = finalPost !== null && checkRequest !== null
+    && finalPost.draft !== checkRequest.draft;
+  // The Lens rule check re-run for the audience being shared with. Uses the
+  // checked draft (its topic doesn't change with a rewrite) and the Lens
+  // snapshot from check time, so the warning stays when a fix doesn't satisfy
+  // the rule, e.g. a Private rule after the Friends fix.
+  const shareLensNote = finalPost && checkRequest
+    ? buildPostCheckResult({ ...checkRequest, audience: finalPost.audience }, checkLens).lensNote
+    : undefined;
+  // True when the Lens was saved again after this check ran (C16). Compared by
+  // value: each save creates a new object even when nothing changed.
+  const lensChanged = checkRequest !== null
+    && JSON.stringify(checkLens) !== JSON.stringify(savedLens);
+  // What Ready to share shows, copies and hands back to the composer.
+  const sharedPost = finalPost && checkRequest && restoredOriginal && wordingChanged
+    ? { ...finalPost, draft: checkRequest.draft }
+    : finalPost;
   // The worst reader concern on the checked draft, for the fix comparison.
   const originalRisk: CheckRisk = checkResult
     ? checkResult.readers.reduce<CheckRisk>(
@@ -147,17 +168,20 @@ export default function App() {
         'low',
       )
     : 'low';
-  // Readers rated medium or high, counted for the Post anyway confirmation.
-  const concernCount = checkResult
-    ? checkResult.readers.filter(reader => reader.risk !== 'low').length
-    : 0;
+  // Readers rated medium or high, named in the Continue without changes dialog.
+  const concernNames = checkResult
+    ? [...checkResult.readers]
+        .filter(reader => reader.risk !== 'low')
+        .sort((a, b) => checkRiskRank[b.risk] - checkRiskRank[a.risk])
+        .map(readerGroupName)
+    : [];
 
   function changeTab(tab: Tab) {
     if (!availableTabs.includes(tab)) return;
     Keyboard.dismiss();
     setShowScanConfirmation(false);
     setShowDeleteConfirm(false);
-    setShowPostAnywayConfirm(false);
+    setShowContinueConfirm(false);
     if (tab === 'Footprint' && !footprintReviewPages.includes(footprintPage)) setFootprintPage('intro');
     setActiveTab(tab);
   }
@@ -168,20 +192,21 @@ export default function App() {
     setCheckRequest(request);
     setCheckLens(savedLens);
     setFinalPost(null);
+    setRestoredOriginal(false);
     setCheckPage('checking');
   }
 
-  // Post anyway asks first when any reader could take the draft the wrong way.
-  function requestPostAnyway() {
-    if (concernCount > 0) {
-      setShowPostAnywayConfirm(true);
+  // Continue without changes asks first when any reader could take the draft the wrong way.
+  function requestContinueUnchanged() {
+    if (concernNames.length > 0) {
+      setShowContinueConfirm(true);
     } else {
-      postAnyway();
+      continueUnchanged();
     }
   }
 
-  function postAnyway() {
-    setShowPostAnywayConfirm(false);
+  function continueUnchanged() {
+    setShowContinueConfirm(false);
     if (!checkRequest) return;
     setFinalPost({ ...checkRequest });
     setCheckPage('ready');
@@ -199,20 +224,37 @@ export default function App() {
       setCheckPage('context');
       return;
     }
+    if (kind === 'edit') {
+      editDraftMyself();
+      return;
+    }
     setFinalPost({ ...checkRequest, audience: 'Friends' });
     setCheckPage('ready');
+  }
+
+  // Edit it myself: back to the composer holding the checked draft (same
+  // platform and audience), so the user rewords it and checks again.
+  function editDraftMyself() {
+    if (!checkRequest) return;
+    setComposerSeed(checkRequest);
+    setComposerKey(count => count + 1);
+    setFinalPost(null);
+    setCheckRequest(null);
+    setCheckLens(null);
+    setCheckPage('composer');
   }
 
   function useFixOption(option: FixOption) {
     if (!checkRequest) return;
     setFinalPost({ ...checkRequest, draft: option.text });
+    setRestoredOriginal(false);
     setCheckPage('ready');
   }
 
   // Done: back to the composer seeded with the settled post, ready to re-check.
   function doneSharing() {
-    if (finalPost) {
-      setComposerSeed(finalPost);
+    if (sharedPost) {
+      setComposerSeed(sharedPost);
       setComposerKey(count => count + 1);
     }
     setFinalPost(null);
@@ -223,6 +265,7 @@ export default function App() {
 
   function backFromReady() {
     setFinalPost(null);
+    setRestoredOriginal(false);
     setCheckPage('reading');
   }
 
@@ -382,8 +425,8 @@ export default function App() {
         setShowScanConfirmation(false);
       } else if (showDeleteConfirm) {
         setShowDeleteConfirm(false);
-      } else if (showPostAnywayConfirm) {
-        setShowPostAnywayConfirm(false);
+      } else if (showContinueConfirm) {
+        setShowContinueConfirm(false);
       } else if (activeTab === 'Check' && (checkPage === 'checking' || checkPage === 'reading')) {
         setCheckPage('composer');
       } else if (activeTab === 'Check' && (checkPage === 'rewrite' || checkPage === 'context')) {
@@ -406,7 +449,7 @@ export default function App() {
       return true;
     });
     return () => subscription.remove();
-  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showDeleteConfirm, showPostAnywayConfirm]);
+  }, [activeTab, checkPage, lensPage, editingLens, savedLens, footprintPage, showScanConfirmation, showDeleteConfirm, showContinueConfirm]);
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
@@ -449,8 +492,10 @@ export default function App() {
               lensNote={checkResult.lensNote}
               privateHint={checkResult.privateHint}
               onBack={() => setCheckPage('composer')}
-              onPostAnyway={requestPostAnyway}
+              onContinueUnchanged={requestContinueUnchanged}
               onChooseFix={chooseCheckFix}
+              lensChanged={lensChanged}
+              onCheckAgain={() => runCheck(checkRequest)}
             />
           )}
         </View>
@@ -463,6 +508,7 @@ export default function App() {
             <ChooseFixScreen
               mode="rewrite"
               options={checkResult.rewrites}
+              originalDraft={checkRequest?.draft ?? ''}
               originalRisk={originalRisk}
               onBack={() => setCheckPage('reading')}
               onUse={useFixOption}
@@ -478,6 +524,7 @@ export default function App() {
             <ChooseFixScreen
               mode="context"
               options={checkResult.contexts}
+              originalDraft={checkRequest?.draft ?? ''}
               originalRisk={originalRisk}
               onBack={() => setCheckPage('reading')}
               onUse={useFixOption}
@@ -489,10 +536,15 @@ export default function App() {
           accessibilityElementsHidden={!showingReadyToShare}
           importantForAccessibility={showingReadyToShare ? 'auto' : 'no-hide-descendants'}
         >
-          {finalPost && (
+          {sharedPost && (
             <ReadyToShareScreen
-              post={finalPost}
+              post={sharedPost}
               audienceChanged={audienceChanged}
+              originalAudience={checkRequest?.audience ?? sharedPost.audience}
+              lensNote={shareLensNote}
+              canRestore={wordingChanged}
+              restored={restoredOriginal}
+              onToggleOriginal={() => setRestoredOriginal(value => !value)}
               onBack={backFromReady}
               onDone={doneSharing}
             />
@@ -724,11 +776,11 @@ export default function App() {
         onCancel={() => setShowScanConfirmation(false)}
         onAllow={startDemoScan}
       />
-      <PostAnywayDialog
-        visible={showPostAnywayConfirm && showingCheckReading}
-        concernCount={concernCount}
-        onCancel={() => setShowPostAnywayConfirm(false)}
-        onPostAnyway={postAnyway}
+      <ContinueUnchangedDialog
+        visible={showContinueConfirm && showingCheckReading}
+        concernNames={concernNames}
+        onCancel={() => setShowContinueConfirm(false)}
+        onContinueUnchanged={continueUnchanged}
       />
       <DeleteConfirmDialog
         visible={showDeleteConfirm && showingFindingDetail}
