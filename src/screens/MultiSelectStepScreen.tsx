@@ -59,7 +59,9 @@ export function MultiSelectStepScreen<T extends string>({
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.introduction}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>{`${subtitle} Choose all that apply.`}</Text>
+          <Text style={styles.subtitle}>{subtitle}</Text>
+          {/* Separate line so multi-select is obvious next to the square checkboxes (L3). */}
+          <Text style={styles.chooseAll}>Choose all that apply</Text>
         </View>
 
         <View style={styles.options}>
@@ -89,6 +91,7 @@ const styles = StyleSheet.create({
   introduction: { paddingHorizontal: theme.space.xs },
   title: { color: theme.colors.ink, fontSize: 24, fontWeight: '700', lineHeight: 32 },
   subtitle: { marginTop: theme.space.sm, color: theme.colors.secondaryText, fontSize: 16, lineHeight: 22 },
-  options: { marginTop: 32, gap: theme.space.md },
+  chooseAll: { marginTop: theme.space.md, color: theme.colors.ink600, fontSize: 14, fontWeight: '600', lineHeight: 20 },
+  options: { marginTop: theme.space.xl, gap: theme.space.md },
   actions: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.sm, gap: theme.space.sm },
 });
