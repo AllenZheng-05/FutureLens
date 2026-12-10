@@ -18,4 +18,11 @@ export const sampleDrafts: readonly SampleDraft[] = [
     platform: 'LinkedIn',
     audience: 'Work',
   },
+  {
+    id: 'morning-run',
+    title: 'Location post',
+    draft: 'Morning run on the river trail by my apartment before class ☀️',
+    platform: 'Instagram',
+    audience: 'Public',
+  },
 ];

@@ -10,6 +10,8 @@ export type Audience = (typeof audiences)[number];
 export type CheckPostRequest = {
   draft: string;
   platform: Platform;
+  // Name typed when the platform is "Other"; shown on the results.
+  platformOther?: string;
   audience: Audience;
 };
 
@@ -20,8 +22,12 @@ export type CheckRisk = 'high' | 'medium' | 'low';
 export type PostReader = {
   id: string;
   label: string;
+  // One line on who this reader is, shown under their name.
+  description?: string;
   reading: string;
   risk: CheckRisk;
+  // Why this reader landed on their rating, shown under the reading.
+  riskReason?: string;
   perspectiveId?: PerspectiveId;
   inLens?: boolean;
 };
@@ -49,6 +55,8 @@ export type PostCheckResult = {
   contexts: readonly FixOption[];
   // The sharing-rules topic this draft falls under, if any.
   topicId?: TopicId;
+  // Words readers flagged, highlighted in the draft on the reading page.
+  flaggedWords?: readonly string[];
 };
 
 // Result after the saved Lens has been applied to it.
@@ -58,4 +66,7 @@ export type LensAwarePostCheckResult = PostCheckResult & {
   lensNote?: string;
   // Explains the "Share somewhere more private" fix in terms of the Lens rule.
   privateHint?: string;
+  // Label of the draft's topic when the saved Lens watches it, so detection is
+  // visible even when the audience already fits the rule.
+  watchedTopic?: string;
 };

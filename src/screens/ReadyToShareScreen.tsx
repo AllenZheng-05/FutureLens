@@ -7,6 +7,7 @@ import { InfoChip } from '../components/InfoChip';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SecondaryButton } from '../components/SecondaryButton';
 import { TextButton } from '../components/TextButton';
+import { audienceLabel, platformLabel } from '../data/checkLabels';
 import { theme } from '../theme';
 import type { Audience, CheckPostRequest } from '../types/checkPost';
 
@@ -35,6 +36,11 @@ export function ReadyToShareScreen({
   post, audienceChanged, originalAudience, lensNote, canRestore, restored, onToggleOriginal, onBack, onDone,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  // Shown labels follow the platform (e.g. LinkedIn "Connections") so they
+  // match the composer; the stored audience stays Public / Friends / Work.
+  const platformName = platformLabel(post);
+  const audienceName = audienceLabel(post.platform, post.audience);
+  const originalAudienceName = audienceLabel(post.platform, originalAudience);
 
   useEffect(() => {
     if (!copied) return;
@@ -57,14 +63,14 @@ export function ReadyToShareScreen({
           <Text accessibilityRole="header" style={styles.title}>Ready to share</Text>
           {/* C12: say plainly that nothing is posted for you. */}
           <Text style={styles.subtitle}>
-            Future Lens doesn’t post for you. Copy your post, then paste it into {post.platform}.
+            Future Lens doesn’t post for you. Copy your post, then paste it into {platformName}.
           </Text>
         </View>
 
         <View style={styles.postCard}>
           <View style={styles.chips}>
-            <InfoChip label="Platform" value={post.platform} />
-            <InfoChip label="Audience" value={post.audience} />
+            <InfoChip label="Platform" value={platformName} />
+            <InfoChip label="Audience" value={audienceName} />
           </View>
           <Text style={styles.postLabel}>{restored ? 'Your original post' : 'Your post'}</Text>
           <Text selectable style={styles.postText}>{post.draft}</Text>
@@ -85,7 +91,7 @@ export function ReadyToShareScreen({
           <View accessibilityLiveRegion="polite" style={styles.confirm}>
             <Text style={styles.confirmLabel}>Audience changed</Text>
             <Text style={styles.confirmText}>
-              {originalAudience} → {post.audience}. Pick {post.audience} when you post on {post.platform}.
+              {originalAudienceName} → {audienceName}. Pick {audienceName} when you post on {platformName}.
             </Text>
           </View>
         )}
@@ -98,7 +104,7 @@ export function ReadyToShareScreen({
             <Text style={styles.warningText}>{lensNote}</Text>
             <Text style={styles.warningText}>
               {audienceChanged
-                ? `${post.audience} is the smallest audience Future Lens can set. To follow your Lens, limit it further on ${post.platform}.`
+                ? `${audienceName} is the smallest audience Future Lens can set. To follow your Lens, limit it further on ${platformName}.`
                 : 'You can still share it as is. It’s your call.'}
             </Text>
           </View>
