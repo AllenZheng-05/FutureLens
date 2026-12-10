@@ -18,6 +18,15 @@ type Props = {
   onUse: (option: FixOption) => void;
 };
 
+// DP6 (C11): a context option is the original plus an ending. Cards show only
+// the ending; null when the option doesn't start with the original, in which
+// case the card falls back to the full text.
+function addedEnding(original: string, option: string): string | null {
+  const base = original.trim();
+  if (!base || !option.startsWith(base) || option.length === base.length) return null;
+  return option.slice(base.length).trim();
+}
+
 const subtitles = {
   rewrite: 'A fresh way to say it — the version you pick replaces your post.',
   context: 'Your post stays as written — the version you pick appends a clarifier.',
@@ -52,11 +61,12 @@ export function ChooseFixScreen({ mode, options, originalDraft, originalRisk, on
 
         {options.map(option => {
           const selectedOption = option.id === selectedId;
+          const ending = mode === 'context' ? addedEnding(originalDraft, option.text) : null;
           return (
             <Pressable
               key={option.id}
               accessibilityRole="radio"
-              accessibilityLabel={`${option.text}${option.risk ? `, ${option.risk} risk` : ''}`}
+              accessibilityLabel={`${ending ? `Adds: ${ending}` : option.text}${option.risk ? `, ${option.risk} risk` : ''}`}
               accessibilityState={{ checked: selectedOption }}
               onPress={() => setSelectedId(option.id)}
               style={({ pressed }) => [
@@ -65,7 +75,14 @@ export function ChooseFixScreen({ mode, options, originalDraft, originalRisk, on
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.optionText}>{option.text}</Text>
+              {ending ? (
+                <>
+                  <Text style={styles.addsLabel}>Adds at the end</Text>
+                  <Text style={styles.optionText}>{'…'} {ending}</Text>
+                </>
+              ) : (
+                <Text style={styles.optionText}>{option.text}</Text>
+              )}
               {option.risk && (
                 <View style={styles.badgeRow}>
                   <RiskBadge risk={option.risk} />
@@ -132,6 +149,7 @@ const styles = StyleSheet.create({
     padding: theme.space.lg,
   },
   selectedOption: { backgroundColor: theme.colors.chipFill, borderColor: theme.colors.primary },
+  addsLabel: { color: theme.colors.muted, fontSize: 12, fontWeight: '600', lineHeight: 16, marginBottom: 2 },
   optionText: { color: theme.colors.ink, fontSize: 15, lineHeight: 21 },
   badgeRow: { flexDirection: 'row', marginTop: theme.space.sm },
   whyBlock: { marginTop: theme.space.md, gap: 2 },
