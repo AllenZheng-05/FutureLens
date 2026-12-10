@@ -243,6 +243,9 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
       )}
 
       <View style={styles.action}>
+        {!canCheck && (
+          <Text style={styles.checkHelper}>Write or paste a post above to check it.</Text>
+        )}
         <PrimaryButton label="Check with Lens" disabled={!canCheck} onPress={checkDraft} />
       </View>
       {!keyboardVisible && (
@@ -438,6 +441,13 @@ const styles = StyleSheet.create({
   },
   snackbarSlot: {
     marginHorizontal: theme.space.lg,
+    marginBottom: theme.space.sm,
+  },
+  checkHelper: {
+    color: theme.colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
     marginBottom: theme.space.sm,
   },
   pressed: { opacity: 0.75 },
