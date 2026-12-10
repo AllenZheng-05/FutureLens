@@ -104,6 +104,13 @@ export function CheckReadingScreen({
           </View>
         )}
 
+        <View style={styles.draftMeta}>
+          <Text style={styles.draftMetaLabel}>Audience</Text>
+          <View style={styles.audienceChip}>
+            <Text style={styles.audienceChipText}>{request.audience}</Text>
+          </View>
+        </View>
+
         <View style={styles.draftBox}>
           <HighlightedText
             text={request.draft}
@@ -204,6 +211,16 @@ const styles = StyleSheet.create({
   },
   lensNoteLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   lensNoteText: { color: theme.colors.ink, fontSize: 14, lineHeight: 20 },
+  draftMeta: { flexDirection: 'row', alignItems: 'center', gap: theme.space.sm },
+  draftMetaLabel: { color: theme.colors.muted, fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  audienceChip: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: theme.space.md,
+    borderRadius: theme.radius.chip,
+    backgroundColor: theme.colors.chipFill,
+  },
+  audienceChipText: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   draftBox: {
     minHeight: 160,
     borderWidth: 1.5,

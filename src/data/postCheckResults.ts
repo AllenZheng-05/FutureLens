@@ -401,6 +401,27 @@ const audienceLevels: Record<Audience, number> = { Public: 2, Work: 2, Friends: 
 const ruleLevels: Record<SharingAudience, number> = { public: 2, friends: 1, private: 0 };
 const ruleLabels: Record<SharingAudience, string> = { public: 'Public', friends: 'Friends', private: 'Private' };
 
+const lowerRisk: Record<CheckRisk, CheckRisk> = { high: 'medium', medium: 'low', low: 'low' };
+
+// A custom draft checked for Friends is seen by fewer people, so its generic
+// risk rating steps down. Preset samples keep the risks authored for them.
+function forAudience(result: DraftResult, audience: Audience): DraftResult {
+  if (audience !== 'Friends') return result;
+  const lensReadings = result.lensReadings
+    ? Object.fromEntries(
+        Object.entries(result.lensReadings).map(([id, reading]) => [
+          id,
+          reading ? { ...reading, risk: lowerRisk[reading.risk] } : reading,
+        ]),
+      ) as DraftResult['lensReadings']
+    : undefined;
+  return {
+    ...result,
+    readers: result.readers.map(reader => ({ ...reader, risk: lowerRisk[reader.risk] })),
+    lensReadings,
+  };
+}
+
 // Applies the saved Lens to the preset result: tags and reorders readers that
 // match chosen perspectives, adds cards for the extra perspectives, swaps in
 // topic-aware wording, and checks the draft against the Lens's sharing rules.
@@ -412,7 +433,8 @@ export function buildPostCheckResult(
   const preset = resultsByDraft.find(entry => entry.draft === request.draft)?.result;
   // A custom draft still gets a topic when its wording matches one the Lens
   // watches, so the Lens note and topic-aware readings can fire. Presets win.
-  const base: DraftResult = preset ?? { ...genericResult, topicId: detectTopic(request.draft) };
+  const detected = preset ?? { ...genericResult, topicId: detectTopic(request.draft) };
+  const base: DraftResult = preset ? detected : forAudience(detected, request.audience);
   if (!lens) return base;
 
   const topicInLens = !!base.topicId && lens.topicIds.includes(base.topicId);
