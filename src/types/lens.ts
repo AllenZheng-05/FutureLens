@@ -1,4 +1,7 @@
-export type GoalId = 'public-office' | 'career' | 'education' | 'creator' | 'other';
+export type GoalId =
+  | 'public-office' | 'career' | 'education' | 'creator'
+  | 'background-check' | 'license' | 'business' | 'athletics'
+  | 'other';
 
 export type PerspectiveId = 'employers' | 'voters-press' | 'admissions' | 'strangers' | 'family' | 'rivals';
 
