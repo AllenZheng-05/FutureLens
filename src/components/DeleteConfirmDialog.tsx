@@ -36,7 +36,7 @@ export function DeleteConfirmDialog({ visible, onCancel, onDelete }: Props) {
         >
           <Text accessibilityRole="header" style={styles.title}>Delete this post?</Text>
           <Text style={styles.body}>
-            This removes it from your public account. You can undo it from the results list.
+            On a real account, deleting is permanent. In this demo you can undo it from the results list until you open another item.
           </Text>
           <View style={styles.buttons}>
             <Pressable

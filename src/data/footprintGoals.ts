@@ -14,6 +14,12 @@ export function findingMatchesGoals(finding: DemoFootprintFinding, goalIds: read
   return finding.goalIds.some(goalId => goalIds.includes(goalId));
 }
 
+// What "Only items tied to my goals" shows: goal matches, plus every High item, which is
+// never hidden by default (DP5 fix: high-risk findings were filtered out without notice).
+export function findingInGoalView(finding: DemoFootprintFinding, goalIds: readonly GoalId[]) {
+  return finding.risk === 'high' || findingMatchesGoals(finding, goalIds);
+}
+
 // Label for the Review item chip: the finding's first goal that is currently active.
 export function matchedGoalLabel(finding: DemoFootprintFinding, goalIds: readonly GoalId[]) {
   const goalId = finding.goalIds.find(id => goalIds.includes(id));
@@ -27,9 +33,9 @@ export type FindingGroup = {
 };
 
 const groupTitles: Record<FindingRisk, string> = {
-  high: 'Fix first',
-  medium: 'Worth a look',
-  low: 'Low priority',
+  high: 'Fix first · high risk',
+  medium: 'Worth a look · medium risk',
+  low: 'Low priority · low risk',
 };
 
 const riskOrder: readonly FindingRisk[] = ['high', 'medium', 'low'];

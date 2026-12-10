@@ -102,11 +102,6 @@ export function ScanProgressScreen({ active, accountCount, onCancel, onViewResul
 
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {complete && <PrimaryButton label="View demo results" onPress={onViewResults} />}
-        {complete && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Replay demo scan" onPress={() => setPhase(0)} style={styles.back}>
-            <Text style={styles.backLabel}>Replay demo</Text>
-          </Pressable>
-        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={complete ? 'Back to accounts' : 'Cancel demo scan'}

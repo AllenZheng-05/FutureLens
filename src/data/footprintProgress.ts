@@ -1,4 +1,5 @@
-import { findingMatchesGoals } from './footprintGoals';
+import { isFixedResolution } from './findingActions';
+import { findingInGoalView } from './footprintGoals';
 import type { DemoFootprintFinding, FindingCategory, Resolution } from '../types/footprint';
 import type { GoalId } from '../types/lens';
 
@@ -33,14 +34,15 @@ const resolvedLabels: Partial<Record<Resolution, string>> = {
 
 const categoryOrder: readonly FindingCategory[] = ['directories', 'posts', 'tagged', 'mentions'];
 
-// Figma: Footprint - 14 (93:1439). Counts the findings that match the active goals, the
-// same set as the default results view, so "Now" always equals "things worth a look".
+// Figma: Footprint - 14 (93:1439). Counts the same set as the default results view. "Now"
+// counts everything still out there: kept, ignored and dismissed items are reviewed, not
+// fixed, so they don't lower it (DP5 fix).
 export function summarizeFootprintProgress(
   findings: readonly DemoFootprintFinding[],
   resolutions: Readonly<Record<string, Resolution>>,
   goalIds: readonly GoalId[],
 ): FootprintProgress {
-  const scope = findings.filter(finding => findingMatchesGoals(finding, goalIds));
+  const scope = findings.filter(finding => findingInGoalView(finding, goalIds));
   const lines = categoryOrder.flatMap(category => {
     const inCategory = scope.filter(finding => finding.category === category);
     if (inCategory.length === 0) return [];
@@ -56,7 +58,10 @@ export function summarizeFootprintProgress(
 
   return {
     before: scope.length,
-    now: scope.filter(finding => !resolutions[finding.id]).length,
+    now: scope.filter(finding => {
+      const resolution = resolutions[finding.id];
+      return !resolution || !isFixedResolution(resolution);
+    }).length,
     lines,
   };
 }

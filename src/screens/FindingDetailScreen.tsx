@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackHeader } from '../components/BackHeader';
-import { PrimaryButton } from '../components/PrimaryButton';
 import { TextButton } from '../components/TextButton';
+import { findingActionGuidance, findingActions } from '../data/findingActions';
 import { activeFootprintGoalIds, matchedGoalLabel } from '../data/footprintGoals';
 import { theme } from '../theme';
-import type { DemoFootprintFinding, ListingFindingDetail, PostFindingDetail } from '../types/footprint';
+import type { DemoFootprintFinding, FindingAction, ListingFindingDetail, PostFindingDetail } from '../types/footprint';
 import type { GoalId } from '../types/lens';
 
 type Props = {
@@ -15,8 +15,9 @@ type Props = {
   // Saved Lens goals; null (no Lens) falls back to the preset demo goals.
   lensGoalIds: readonly GoalId[] | null;
   onBack: () => void;
-  onChooseAction: () => void;
-  onKeep: () => void;
+  onChooseAction: (action: FindingAction) => void;
+  // The flag itself is wrong; the item is reviewed but not counted as fixed.
+  onDismiss: () => void;
 };
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -57,7 +58,9 @@ function ListingCard({ detail }: { detail: ListingFindingDetail }) {
 }
 
 // Figma: Footprint - 6 (76:1020) for posts, tags and mentions; Footprint - 10 (76:1262) for listings.
-export function FindingDetailScreen({ finding, lensGoalIds, onBack, onChooseAction, onKeep }: Props) {
+// The action sheet (Footprint - 7 and 11) is listed inline so every choice and its effect is
+// visible up front, with one Keep and the suggested action marked (DP5 fixes).
+export function FindingDetailScreen({ finding, lensGoalIds, onBack, onChooseAction, onDismiss }: Props) {
   const insets = useSafeAreaInsets();
   if (!finding) return null;
   const { detail } = finding;
@@ -92,17 +95,42 @@ export function FindingDetailScreen({ finding, lensGoalIds, onBack, onChooseActi
             <Text style={styles.goalChipLabel}>Matches your goal: {goalLabel}</Text>
           </View>
         )}
+
+        <Section title="What you can do">
+          <Text style={styles.guidance}>{findingActionGuidance[finding.category]}</Text>
+          <View style={styles.options}>
+            {findingActions[finding.category].map(action => {
+              const suggested = action.id === finding.suggestedAction;
+              return (
+                <Pressable
+                  key={action.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${action.label}${suggested ? ', suggested' : ''}. ${action.description}`}
+                  onPress={() => onChooseAction(action.id)}
+                  style={({ pressed }) => [styles.option, suggested && styles.suggestedOption, pressed && styles.pressed]}
+                >
+                  <View style={styles.optionText}>
+                    <Text style={[styles.optionLabel, action.destructive && styles.destructive]}>{action.label}</Text>
+                    <Text style={styles.optionDescription}>{action.description}</Text>
+                  </View>
+                  {suggested && (
+                    <View style={styles.suggestedTag}>
+                      <Text style={styles.suggestedTagLabel}>Suggested</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </Section>
       </ScrollView>
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        {detail.kind === 'post' && (
-          <TextButton
-            label="Keep this one"
-            accessibilityLabel="Keep this item as it is"
-            compact
-            onPress={onKeep}
-          />
-        )}
-        <PrimaryButton label="Choose an action" onPress={onChooseAction} />
+        <TextButton
+          label="Not a problem? Mark this flag as wrong"
+          accessibilityLabel="Not a problem. Mark this flag as wrong"
+          compact
+          onPress={onDismiss}
+        />
       </View>
     </View>
   );
@@ -128,5 +156,16 @@ const styles = StyleSheet.create({
   quote: { color: theme.colors.ink, fontSize: 15, fontStyle: 'italic', lineHeight: 22 },
   goalChip: { alignSelf: 'flex-start', paddingHorizontal: theme.space.md, paddingVertical: 6, borderRadius: theme.radius.chip, backgroundColor: theme.colors.chipFill },
   goalChipLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  guidance: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
+  options: { gap: theme.space.sm },
+  option: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: theme.space.sm, paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, backgroundColor: theme.colors.surface },
+  suggestedOption: { borderColor: theme.colors.primary },
+  optionText: { flex: 1, gap: 2 },
+  optionLabel: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  destructive: { color: theme.colors.highText },
+  optionDescription: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
+  suggestedTag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: theme.colors.chipFill },
+  suggestedTagLabel: { color: theme.colors.primary, fontSize: 12, fontWeight: '600', lineHeight: 16 },
+  pressed: { opacity: 0.7 },
   actions: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.sm, gap: theme.space.sm },
 });

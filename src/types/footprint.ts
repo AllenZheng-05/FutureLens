@@ -44,7 +44,7 @@ export type ListingFindingDetail = {
 
 export type FindingDetail = PostFindingDetail | ListingFindingDetail;
 
-// Choices on the action sheet (Figma: Footprint - 7 and 11).
+// Choices listed on Review item (Figma: Footprint - 7 and 11, moved inline from the action sheet).
 export type FindingAction = 'edit' | 'private' | 'delete' | 'keep' | 'untag' | 'ask-removal' | 'ignore' | 'request-removal';
 
 export type FindingActionOption = {
@@ -55,7 +55,8 @@ export type FindingActionOption = {
 };
 
 // What happened to a finding once the user acted on it. Kept in app state only.
-export type Resolution = 'private' | 'deleted' | 'kept' | 'ignored' | 'edited' | 'untagged' | 'removal-requested';
+// Kept, ignored and dismissed findings are reviewed but still out there; the rest are fixed.
+export type Resolution = 'private' | 'deleted' | 'kept' | 'ignored' | 'dismissed' | 'edited' | 'untagged' | 'removal-requested';
 
 export type ResolutionNotice = { findingId: string; resolution: Resolution };
 
@@ -66,7 +67,11 @@ export type DemoFootprintFinding = {
   // One line shown on the results card, so the reason is visible before opening it.
   reason: string;
   category: FindingCategory;
+  // The connected account it was found on; undefined for the open web (always scanned).
+  accountId?: DemoAccountId;
   risk: FindingRisk;
+  // Shown on the results card and marked on Review item.
+  suggestedAction: FindingAction;
   // Lens goals this finding matters for; the Review item chip names the first active one.
   goalIds: readonly GoalId[];
   detail: FindingDetail;
