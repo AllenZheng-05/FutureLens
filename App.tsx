@@ -80,6 +80,8 @@ export default function App() {
   const [checkRequest, setCheckRequest] = useState<CheckPostRequest | null>(null);
   // The post the user settled on (maybe rewritten or with context), shown on Ready to share.
   const [finalPost, setFinalPost] = useState<CheckPostRequest | null>(null);
+  // Restore my original on Ready to share: shows the checked wording in place of the fix.
+  const [restoredOriginal, setRestoredOriginal] = useState(false);
   // Snapshot of the saved Lens taken at check time, so results stay stable
   // while reviewing even if the Lens is edited on another tab.
   const [checkLens, setCheckLens] = useState<SavedLens | null>(null);
@@ -141,6 +143,13 @@ export default function App() {
   // True when the private-share fix moved the post to a smaller audience.
   const audienceChanged = finalPost !== null && checkRequest !== null
     && finalPost.audience !== checkRequest.audience;
+  // True when a rewrite or context changed the words of the checked draft.
+  const wordingChanged = finalPost !== null && checkRequest !== null
+    && finalPost.draft !== checkRequest.draft;
+  // What Ready to share shows, copies and hands back to the composer.
+  const sharedPost = finalPost && checkRequest && restoredOriginal && wordingChanged
+    ? { ...finalPost, draft: checkRequest.draft }
+    : finalPost;
   // The worst reader concern on the checked draft, for the fix comparison.
   const originalRisk: CheckRisk = checkResult
     ? checkResult.readers.reduce<CheckRisk>(
@@ -172,6 +181,7 @@ export default function App() {
     setCheckRequest(request);
     setCheckLens(savedLens);
     setFinalPost(null);
+    setRestoredOriginal(false);
     setCheckPage('checking');
   }
 
@@ -226,13 +236,14 @@ export default function App() {
   function useFixOption(option: FixOption) {
     if (!checkRequest) return;
     setFinalPost({ ...checkRequest, draft: option.text });
+    setRestoredOriginal(false);
     setCheckPage('ready');
   }
 
   // Done: back to the composer seeded with the settled post, ready to re-check.
   function doneSharing() {
-    if (finalPost) {
-      setComposerSeed(finalPost);
+    if (sharedPost) {
+      setComposerSeed(sharedPost);
       setComposerKey(count => count + 1);
     }
     setFinalPost(null);
@@ -243,6 +254,7 @@ export default function App() {
 
   function backFromReady() {
     setFinalPost(null);
+    setRestoredOriginal(false);
     setCheckPage('reading');
   }
 
@@ -483,6 +495,7 @@ export default function App() {
             <ChooseFixScreen
               mode="rewrite"
               options={checkResult.rewrites}
+              originalDraft={checkRequest?.draft ?? ''}
               originalRisk={originalRisk}
               onBack={() => setCheckPage('reading')}
               onUse={useFixOption}
@@ -498,6 +511,7 @@ export default function App() {
             <ChooseFixScreen
               mode="context"
               options={checkResult.contexts}
+              originalDraft={checkRequest?.draft ?? ''}
               originalRisk={originalRisk}
               onBack={() => setCheckPage('reading')}
               onUse={useFixOption}
@@ -509,10 +523,13 @@ export default function App() {
           accessibilityElementsHidden={!showingReadyToShare}
           importantForAccessibility={showingReadyToShare ? 'auto' : 'no-hide-descendants'}
         >
-          {finalPost && (
+          {sharedPost && (
             <ReadyToShareScreen
-              post={finalPost}
+              post={sharedPost}
               audienceChanged={audienceChanged}
+              canRestore={wordingChanged}
+              restored={restoredOriginal}
+              onToggleOriginal={() => setRestoredOriginal(value => !value)}
               onBack={backFromReady}
               onDone={doneSharing}
             />

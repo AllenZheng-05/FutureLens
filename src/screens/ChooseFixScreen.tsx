@@ -10,6 +10,8 @@ import type { CheckRisk, FixOption } from '../types/checkPost';
 type Props = {
   mode: 'rewrite' | 'context';
   options: readonly FixOption[];
+  // The checked draft, shown once above the options for comparison.
+  originalDraft: string;
   // The worst reader concern on the original draft, for the severity comparison.
   originalRisk: CheckRisk;
   onBack: () => void;
@@ -25,7 +27,9 @@ const subtitles = {
 // Same list-and-confirm layout: every option shows the risk the post is left
 // at, the selected one explains what it fixes, and the button sits under an
 // original → this version severity comparison.
-export function ChooseFixScreen({ mode, options, originalRisk, onBack, onUse }: Props) {
+// DP6 (C10): the original is shown once at the top (not repeated in every
+// card), so each option can be compared against what you wrote.
+export function ChooseFixScreen({ mode, options, originalDraft, originalRisk, onBack, onUse }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const title = mode === 'rewrite' ? 'Choose a Rewrite' : 'Choose Additional Context';
   const buttonLabel = mode === 'rewrite' ? 'Use this Rewrite' : 'Use this Context';
@@ -37,6 +41,14 @@ export function ChooseFixScreen({ mode, options, originalRisk, onBack, onUse }: 
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.subtitle}>{subtitles[mode]}</Text>
+
+        <View accessibilityLabel={`Your original: ${originalDraft}`} style={styles.original}>
+          <View style={styles.originalHead}>
+            <Text style={styles.originalLabel}>Your original</Text>
+            <RiskBadge risk={originalRisk} compact />
+          </View>
+          <Text style={styles.originalText}>{originalDraft}</Text>
+        </View>
 
         {options.map(option => {
           const selectedOption = option.id === selectedId;
@@ -103,6 +115,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingHorizontal: theme.space.lg, paddingTop: theme.space.md, paddingBottom: theme.space.xl, gap: theme.space.md },
   subtitle: { color: theme.colors.muted, fontSize: 13, lineHeight: 18 },
+  original: {
+    gap: theme.space.xs,
+    padding: theme.space.lg,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.disabledFill,
+  },
+  originalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space.sm },
+  originalLabel: { color: theme.colors.muted, fontSize: 12, fontWeight: '600', lineHeight: 16 },
+  originalText: { color: theme.colors.ink600, fontSize: 14, lineHeight: 21 },
   option: {
     backgroundColor: theme.colors.surface,
     borderWidth: 1,

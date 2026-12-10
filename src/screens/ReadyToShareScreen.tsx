@@ -11,12 +11,19 @@ type Props = {
   post: CheckPostRequest;
   // True when the private-share fix moved the post to a smaller audience.
   audienceChanged: boolean;
+  // True when a rewrite or context changed the words, so the original can come back.
+  canRestore: boolean;
+  // True while the original wording is shown in place of the fix.
+  restored: boolean;
+  onToggleOriginal: () => void;
   onBack: () => void;
   onDone: () => void;
 };
 
 // Figma: Check - 7 (Option 1). The chosen post, with copy-out as the final action.
-export function ReadyToShareScreen({ post, audienceChanged, onBack, onDone }: Props) {
+export function ReadyToShareScreen({
+  post, audienceChanged, canRestore, restored, onToggleOriginal, onBack, onDone,
+}: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -41,6 +48,19 @@ export function ReadyToShareScreen({ post, audienceChanged, onBack, onDone }: Pr
           <Text style={styles.postLabel}>Your post</Text>
           <Text style={styles.postText}>{post.draft}</Text>
         </View>
+
+        {/* DP6 (C10): a rewrite replaced the post with no way back. This is a
+            toggle, not a one-way undo, so the fix can be reapplied too. */}
+        {canRestore && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={restored ? 'Use the fixed version again' : 'Restore my original post'}
+            onPress={onToggleOriginal}
+            style={({ pressed }) => [styles.done, pressed && styles.pressed]}
+          >
+            <Text style={styles.doneLabel}>{restored ? 'Use the fixed version again' : 'Restore my original'}</Text>
+          </Pressable>
+        )}
 
         <Text style={styles.audienceNote}>
           Future Lens doesn’t post for you. Copy your post, then paste it into {post.platform}.
