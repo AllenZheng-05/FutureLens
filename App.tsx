@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
@@ -33,6 +33,7 @@ import { demoFootprintFindings, findingsForAccounts } from './src/data/demoFootp
 import { immediateResolutions, resolutionLabels } from './src/data/findingActions';
 import { describeLensFocus, goalOptions } from './src/data/goalOptions';
 import { defaultSharingRules, perspectiveOptions, topicOptions } from './src/data/lensOptions';
+import { loadSavedLens, storeSavedLens } from './src/data/lensStorage';
 import { buildPostCheckResult } from './src/data/postCheckResults';
 import { readerGroupName } from './src/data/readerGroups';
 import type { CheckPostRequest, CheckRisk, FixKind, FixOption } from './src/types/checkPost';
@@ -62,6 +63,16 @@ function summarizeLens(lens: SavedLens): SavedLensSummary {
     perspectives: labelsOf(perspectiveOptions, lens.perspectiveIds),
     topics: labelsOf(topicOptions, lens.topicIds),
   };
+}
+
+// The Lens choices being set up or edited, in the same shape as a saved Lens.
+function lensFromDraft(
+  goalIds: readonly GoalId[],
+  perspectiveIds: readonly PerspectiveId[],
+  topicIds: readonly TopicId[],
+  rules: SharingRules,
+): SavedLens {
+  return { goalIds: [...goalIds], perspectiveIds: [...perspectiveIds], topicIds: [...topicIds], rules };
 }
 
 const availableTabs: readonly Tab[] = ['Check', 'My Lens', 'Footprint'];
@@ -101,6 +112,9 @@ export default function App() {
   const [lensEditCount, setLensEditCount] = useState(0);
   // The last Lens saved from the summary; drafts above can differ until saved again.
   const [savedLens, setSavedLens] = useState<SavedLens | null>(null);
+  // Set once the Lens is saved in this session, so a slow load from the phone
+  // never overwrites what the user just saved.
+  const lensSavedThisSession = useRef(false);
   const [footprintPage, setFootprintPage] = useState<FootprintPage>('intro');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -394,16 +408,38 @@ export default function App() {
     setLensPage(section);
   }
 
+  // Restores the draft choices from a saved Lens, e.g. after loading it.
+  function applyLensToDraft(lens: SavedLens) {
+    setLensGoalIds(lens.goalIds);
+    setLensPerspectiveIds(lens.perspectiveIds);
+    setLensTopicIds(lens.topicIds);
+    setLensRules(lens.rules);
+    // Remount the step pages so they start from these choices.
+    setLensEditCount(count => count + 1);
+  }
+
+  // The Lens is written to the phone so it survives a restart (L1).
   function saveLens() {
-    setSavedLens({
-      goalIds: [...lensGoalIds],
-      perspectiveIds: [...lensPerspectiveIds],
-      topicIds: [...lensTopicIds],
-      rules: lensRules,
-    });
+    const lens = lensFromDraft(lensGoalIds, lensPerspectiveIds, lensTopicIds, lensRules);
+    lensSavedThisSession.current = true;
+    setSavedLens(lens);
     setEditingLens(false);
     setLensPage('set');
+    storeSavedLens(lens);
   }
+
+  // L1: load the Lens saved on this phone, once, when the app starts.
+  useEffect(() => {
+    let cancelled = false;
+    loadSavedLens().then(lens => {
+      if (cancelled || !lens || lensSavedThisSession.current) return;
+      setSavedLens(lens);
+      applyLensToDraft(lens);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function openSavedLens() {
     setEditingLens(false);
