@@ -16,7 +16,7 @@ export const topicOptions: readonly LensOption<TopicId>[] = [
   { id: 'partying', label: 'Partying', description: 'Drinking, nightlife and party photos' },
   { id: 'rants', label: 'Rants about people', description: 'Complaints that name or point at someone' },
   { id: 'location', label: 'Location', description: 'Places you live, work or visit often' },
-  { id: 'opinions', label: 'Opinions I may change', description: 'Strong takes you might not hold in a few years' },
+  { id: 'opinions', label: 'Opinions that may change', description: 'Strong takes you might not hold in a few years' },
 ];
 
 // Step 4 ("Who should see what?") choices.
