@@ -1,4 +1,6 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '../theme';
@@ -11,7 +13,16 @@ type Props = {
   availableTabs?: readonly Tab[];
 };
 
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
 const tabs: readonly Tab[] = ['Check', 'My Lens', 'Footprint'];
+
+// Filled icon when active, outline when not, so the state never relies on color alone.
+const tabIcons: Record<Tab, { active: IconName; inactive: IconName }> = {
+  Check: { active: 'create', inactive: 'create-outline' },
+  'My Lens': { active: 'eye', inactive: 'eye-outline' },
+  Footprint: { active: 'footsteps', inactive: 'footsteps-outline' },
+};
 
 export function BottomTabs({ activeTab, onTabPress, availableTabs = ['Check'] }: Props) {
   const insets = useSafeAreaInsets();
@@ -24,6 +35,7 @@ export function BottomTabs({ activeTab, onTabPress, availableTabs = ['Check'] }:
       {tabs.map((tab) => {
         const selected = tab === activeTab;
         const disabled = !availableTabs.includes(tab);
+        const color = selected ? theme.colors.primary : theme.colors.muted;
 
         return (
           <Pressable
@@ -36,23 +48,14 @@ export function BottomTabs({ activeTab, onTabPress, availableTabs = ['Check'] }:
             onPress={() => onTabPress?.(tab)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            {tab === 'My Lens' ? (
-              <View style={[styles.lensIcon, selected && styles.selectedLensIcon]} />
-            ) : (
-              <Image
-                accessible={false}
-                source={tab === 'Check'
-                  ? selected
-                    ? require('../../assets/icons/check.png')
-                    : require('../../assets/icons/check-inactive.png')
-                  : selected
-                    ? require('../../assets/icons/footprint-active.png')
-                    : require('../../assets/icons/footprint.png')}
-                style={styles.icon}
-                resizeMode="contain"
-              />
-            )}
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{tab}</Text>
+            <View accessible={false} style={[styles.indicator, selected && styles.selectedIndicator]} />
+            <Ionicons
+              accessible={false}
+              name={selected ? tabIcons[tab].active : tabIcons[tab].inactive}
+              size={24}
+              color={color}
+            />
+            <Text style={[styles.label, { color }, selected && styles.selectedLabel]}>{tab}</Text>
           </Pressable>
         );
       })}
@@ -64,32 +67,28 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     minHeight: 84,
-    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border,
     backgroundColor: theme.colors.surface,
   },
   tab: {
     flex: 1,
-    minHeight: 44,
+    minHeight: theme.minTouch,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     gap: theme.space.xs,
   },
-  icon: { width: 24, height: 24 },
-  lensIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    backgroundColor: theme.colors.inactive,
+  // Short bar on top of the active tab.
+  indicator: {
+    width: 32,
+    height: 3,
+    marginBottom: 9,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+    backgroundColor: 'transparent',
   },
-  selectedLensIcon: { backgroundColor: theme.colors.primary },
-  label: {
-    color: theme.colors.inactive,
-    fontSize: 11,
-    fontWeight: '500',
-    lineHeight: 14,
-  },
-  selectedLabel: { color: theme.colors.primary },
+  selectedIndicator: { backgroundColor: theme.colors.primary },
+  label: { ...theme.type.tab },
+  selectedLabel: { fontWeight: '700' },
   pressed: { opacity: 0.7 },
 });
