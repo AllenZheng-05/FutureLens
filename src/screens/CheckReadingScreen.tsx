@@ -5,6 +5,7 @@ import { BackHeader } from '../components/BackHeader';
 import { FixActionSheet } from '../components/FixActionSheet';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
+import { SecondaryButton } from '../components/SecondaryButton';
 import { theme } from '../theme';
 import type { CheckPostRequest, FixKind, PostCheckResult } from '../types/checkPost';
 import { checkRiskRank } from '../types/checkPost';
@@ -88,18 +89,17 @@ export function CheckReadingScreen({
           <Text style={styles.draftText}>{request.draft}</Text>
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Continue without changes"
-          accessibilityHint="Keeps your post as written. Future Lens doesn't post it for you."
-          onPress={onContinueUnchanged}
-          style={({ pressed }) => [styles.continueUnchanged, pressed && styles.pressed]}
-        >
-          <Text style={styles.continueUnchangedLabel}>Continue without changes</Text>
-        </Pressable>
       </ScrollView>
 
+      {/* DP6 (C13): both choices live together in the bottom bar, secondary
+          directly above primary, so the unchanged path is always in the same
+          place instead of floating at the end of the scroll. */}
       <View style={styles.action}>
+        <SecondaryButton
+          label="Continue without changes"
+          accessibilityHint="Keeps your post as written. Future Lens doesn't post it for you."
+          onPress={onContinueUnchanged}
+        />
         <PrimaryButton label="Fix this post" onPress={() => setShowFixSheet(true)} />
       </View>
 
@@ -174,8 +174,6 @@ const styles = StyleSheet.create({
     padding: theme.space.lg,
   },
   draftText: { color: theme.colors.ink, fontSize: 16, lineHeight: 24 },
-  continueUnchanged: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  continueUnchangedLabel: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm },
+  action: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.sm, gap: theme.space.sm },
   pressed: { opacity: 0.75 },
 });
