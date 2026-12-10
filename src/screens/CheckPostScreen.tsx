@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Snackbar } from '../components/Snackbar';
 import { sampleDrafts } from '../data/sampleDrafts';
@@ -32,6 +33,7 @@ type Props = {
 };
 
 type Notice = { message: string; undo: () => void };
+type Sample = (typeof sampleDrafts)[number];
 
 function ChoiceGroup<T extends string>({
   label, options, value, onChange,
@@ -78,6 +80,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
   const [audience, setAudience] = useState<Audience>(initialRequest?.audience ?? 'Public');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [pendingSample, setPendingSample] = useState<Sample | null>(null);
   const canCheck = draft.trim().length > 0;
 
   useEffect(() => {
@@ -86,10 +89,37 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
     return () => { show.remove(); hide.remove(); };
   }, []);
 
-  function loadSample(sample: CheckPostRequest) {
+  function loadSample(sample: Sample) {
+    const previous = { draft, platform, audience };
     setDraft(sample.draft);
     setPlatform(sample.platform);
     setAudience(sample.audience);
+    setNotice({
+      message: `${sample.title} sample loaded`,
+      undo: () => {
+        setDraft(previous.draft);
+        setPlatform(previous.platform);
+        setAudience(previous.audience);
+      },
+    });
+  }
+
+  // A sample never wipes a non-empty draft without asking first.
+  function requestSample(sample: Sample) {
+    const changesDraft = sample.draft !== draft;
+    const changesChoices = sample.platform !== platform || sample.audience !== audience;
+    if (!changesDraft && !changesChoices) return;
+    if (draft.trim().length > 0 && changesDraft) {
+      setPendingSample(sample);
+      return;
+    }
+    loadSample(sample);
+  }
+
+  function replaceWithPendingSample() {
+    if (!pendingSample) return;
+    loadSample(pendingSample);
+    setPendingSample(null);
   }
 
   function checkDraft() {
@@ -183,7 +213,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
               accessibilityRole="button"
               accessibilityLabel={`Use sample: ${sample.title}`}
               accessibilityHint="Replaces your current draft and sharing choices"
-              onPress={() => loadSample(sample)}
+              onPress={() => requestSample(sample)}
               style={({ pressed }) => [styles.sample, pressed && styles.pressed]}
             >
               <View style={styles.sampleRow}>
@@ -218,6 +248,18 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
       {!keyboardVisible && (
         <BottomTabs activeTab="Check" onTabPress={onTabPress} availableTabs={availableTabs} />
       )}
+
+      <ConfirmDialog
+        visible={pendingSample !== null}
+        title="Replace your draft?"
+        body={pendingSample
+          ? `“${pendingSample.title}” replaces your current draft and sharing choices. You can undo right after.`
+          : undefined}
+        confirmLabel="Replace"
+        cancelLabel="Keep editing"
+        onConfirm={replaceWithPendingSample}
+        onCancel={() => setPendingSample(null)}
+      />
     </KeyboardAvoidingView>
   );
 }
