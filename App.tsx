@@ -366,12 +366,10 @@ export default function App() {
     advanceLens('perspectives');
   }
 
+  // Skip for now moves on with nothing chosen, like Steps 2 and 3; header Back
+  // is the way out of setup (L2).
   function skipGoals() {
-    if (editingLens) {
-      continueFromGoals([]);
-    } else {
-      setLensPage('intro');
-    }
+    continueFromGoals([]);
   }
 
   function continueFromPerspectives(perspectiveIds: readonly PerspectiveId[]) {

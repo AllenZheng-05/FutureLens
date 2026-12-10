@@ -26,6 +26,8 @@ type Props<T extends string> = {
 };
 
 // Shared layout for the multi-select Lens setup steps (goals, perspectives, topics).
+// Skip for now always moves on to the next step with nothing chosen; header Back
+// leaves or goes back a step (L2).
 // Selections live in component state; the page stays mounted, so they survive navigation.
 // initialIds seeds that state, e.g. when App remounts the step to edit saved choices.
 export function MultiSelectStepScreen<T extends string>({
