@@ -5,6 +5,7 @@ import { BackHeader } from '../components/BackHeader';
 import { riskLevelLabels } from '../components/RiskBadge';
 import { FixActionSheet } from '../components/FixActionSheet';
 import { HighlightedText } from '../components/HighlightedText';
+import { InfoChip } from '../components/InfoChip';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RiskBadge } from '../components/RiskBadge';
 import { SecondaryButton } from '../components/SecondaryButton';
@@ -134,28 +135,9 @@ export function CheckReadingScreen({
         )}
 
         <View style={styles.draftMeta}>
-          <View style={styles.metaItem}>
-            <Text style={styles.draftMetaLabel}>Platform</Text>
-            <View style={styles.metaChip}>
-              <Text style={styles.metaChipText}>{platformLabel(request)}</Text>
-            </View>
-          </View>
-          <View style={styles.metaItem}>
-            <Text style={styles.draftMetaLabel}>Audience</Text>
-            <View style={styles.metaChip}>
-              <Text style={styles.metaChipText}>
-                {audienceLabel(request.platform, request.audience)}
-              </Text>
-            </View>
-          </View>
-          {result.watchedTopic && (
-            <View style={styles.metaItem}>
-              <Text style={styles.draftMetaLabel}>Topic</Text>
-              <View style={styles.metaChip}>
-                <Text style={styles.metaChipText}>{result.watchedTopic}</Text>
-              </View>
-            </View>
-          )}
+          <InfoChip label="Platform" value={platformLabel(request)} />
+          <InfoChip label="Audience" value={audienceLabel(request.platform, request.audience)} />
+          {result.watchedTopic && <InfoChip label="Topic" value={result.watchedTopic} />}
         </View>
 
         <View style={styles.draftBox}>
@@ -278,16 +260,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space.lg,
   },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
-  draftMetaLabel: { color: theme.colors.muted, fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  metaChip: {
-    minHeight: 28,
-    justifyContent: 'center',
-    paddingHorizontal: theme.space.md,
-    borderRadius: theme.radius.chip,
-    backgroundColor: theme.colors.chipFill,
-  },
-  metaChipText: { color: theme.colors.primary, fontSize: 13, fontWeight: '600', lineHeight: 18 },
   draftBox: {
     minHeight: 160,
     borderWidth: 1.5,
