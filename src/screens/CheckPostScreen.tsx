@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabs } from '../components/BottomTabs';
 import type { Tab } from '../components/BottomTabs';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { Snackbar } from '../components/Snackbar';
 import { sampleDrafts } from '../data/sampleDrafts';
 import { theme } from '../theme';
 import { audiences, platforms } from '../types/checkPost';
@@ -29,6 +30,8 @@ type Props = {
   onTabPress?: (tab: Tab) => void;
   availableTabs?: readonly Tab[];
 };
+
+type Notice = { message: string; undo: () => void };
 
 function ChoiceGroup<T extends string>({
   label, options, value, onChange,
@@ -74,6 +77,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
   const [platform, setPlatform] = useState<SharingPlatform>(initialRequest?.platform ?? 'LinkedIn');
   const [audience, setAudience] = useState<Audience>(initialRequest?.audience ?? 'Public');
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const canCheck = draft.trim().length > 0;
 
   useEffect(() => {
@@ -90,8 +94,23 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
 
   function checkDraft() {
     if (!canCheck) return;
+    setNotice(null);
     Keyboard.dismiss();
     onCheck({ draft: draft.trim(), platform, audience });
+  }
+
+  // Clearing is immediate; the snackbar puts the draft back if it was a mistake.
+  function clearDraft() {
+    if (draft.length === 0) return;
+    const previous = draft;
+    setDraft('');
+    setNotice({ message: 'Draft cleared', undo: () => setDraft(previous) });
+  }
+
+  function undoNotice() {
+    if (!notice) return;
+    notice.undo();
+    setNotice(null);
   }
 
   return (
@@ -140,7 +159,7 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
                 accessibilityLabel="Clear draft"
                 disabled={draft.length === 0}
                 accessibilityState={{ disabled: draft.length === 0 }}
-                onPress={() => setDraft('')}
+                onPress={clearDraft}
                 style={styles.clearButton}
               >
                 <Text style={[styles.clearLabel, draft.length === 0 && styles.inactive]}>Clear</Text>
@@ -182,6 +201,16 @@ export function CheckPostScreen({ onCheck, initialRequest, onTabPress, available
           ))}
         </View>
       </ScrollView>
+
+      {notice && (
+        <View style={styles.snackbarSlot}>
+          <Snackbar
+            message={notice.message}
+            onAction={undoNotice}
+            onDismiss={() => setNotice(null)}
+          />
+        </View>
+      )}
 
       <View style={styles.action}>
         <PrimaryButton label="Check with Lens" disabled={!canCheck} onPress={checkDraft} />
@@ -364,6 +393,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.space.lg,
     paddingVertical: theme.space.sm,
     backgroundColor: theme.colors.background,
+  },
+  snackbarSlot: {
+    marginHorizontal: theme.space.lg,
+    marginBottom: theme.space.sm,
   },
   pressed: { opacity: 0.75 },
 });
