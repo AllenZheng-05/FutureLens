@@ -104,10 +104,10 @@ These are the decisions Ram made for C9–C17. Nicholas, use them as a reference
 - Results still use the Lens snapshot from check time (`checkLens`). If the Lens is saved again, `lensChanged` (compared by value) shows "Your Lens changed since this check" with **Check again**, which reruns `runCheck` on the same draft (C16).
 - Ready to share reruns the Lens rule check with `buildPostCheckResult({ ...checkRequest, audience: finalPost.audience }, checkLens)`. It uses the **original draft** with the **final audience**, because a rewrite doesn't change the topic. The warning stays when the fix doesn't satisfy the rule (a Private rule after the Friends fix). An audience change is confirmed as "Public → Friends" (C15). If your topic detection changes `lensNote`, this picks it up automatically.
 
-**To do when the two branches merge** (the branches are independent; merging is a separate task)
-- A test merge conflicts only in `CheckReadingScreen.tsx` (imports, the bottom bar, styles). Keep both sides. My branch removes the old in-scroll Post anyway link, and yours adds the chips, highlights and "Why" line.
-- Ready to share currently shows the raw `post.platform` and `post.audience`. After the merge, switch both to `platformLabel(post)` and `audienceLabel(post.platform, post.audience)` from `checkLabels.ts`, and use the same helpers in the "Audience changed" and "paste it into …" lines, so they match the composer (for example "Connections").
-- Optionally, replace the reading page's inline `metaItem` chips with `InfoChip`.
+**Merged with `dp6-check-composer` (done)**
+- The conflict in `CheckReadingScreen.tsx` was resolved by keeping both sides. The old in-scroll Post anyway link stays removed.
+- Ready to share uses `platformLabel()` and `audienceLabel()` for its chips, the paste hint, the "Audience changed" line and the Lens warning. Any new screen that shows the audience should do the same.
+- The reading page's platform, audience and topic chips are now `InfoChip`, the same component as on Ready to share.
 
 ## My Lens — Adarsh
 
