@@ -145,7 +145,7 @@ These are the decisions Ram made for C9–C17. Nicholas, use them as a reference
 
 ## Footprint — Allen
 
-**Status:** done on branch `dp6-footprint` (not merged yet): F1, F2, F4–F15, F17, plus most of F3 and F16. **Left:** F3 Sort (risk/newest) and account filter; F16 Rescan button.
+**Status:** F1, F2, F4–F15 and F17 merged in PR #7. F3 (Show / From / Sort by rows: account filter, sort by risk or newest) and F16 (Rescan) are on branch `dp6-footprint-filters`, which also tags findings with the four new Lens goals.
 
 | ID | Pri | Problem [evaluators] | Fix |
 | --- | --- | --- | --- |

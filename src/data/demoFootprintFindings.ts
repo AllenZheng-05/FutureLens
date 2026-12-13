@@ -26,7 +26,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     accountId: 'public',
     risk: 'high',
     suggestedAction: 'delete',
-    goalIds: ['public-office'],
+    goalIds: ['public-office', 'background-check'],
     detail: {
       kind: 'post',
       text: 'someone should burn the whole system down',
@@ -46,7 +46,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     accountId: 'public',
     risk: 'high',
     suggestedAction: 'delete',
-    goalIds: ['public-office'],
+    goalIds: ['public-office', 'license'],
     detail: {
       kind: 'post',
       text: 'honestly you’re the most clueless person in our whole class, nobody listens to you',
@@ -88,7 +88,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     accountId: 'public',
     risk: 'medium',
     suggestedAction: 'untag',
-    goalIds: ['career'],
+    goalIds: ['career', 'background-check', 'athletics'],
     detail: {
       kind: 'post',
       text: 'last night got out of hand 😂 @jordan.j',
@@ -107,7 +107,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     category: 'mentions',
     risk: 'medium',
     suggestedAction: 'ask-removal',
-    goalIds: ['public-office'],
+    goalIds: ['public-office', 'business'],
     detail: {
       kind: 'post',
       text: 'anyone who votes for this budget is an idiot',
@@ -128,7 +128,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     accountId: 'video',
     risk: 'medium',
     suggestedAction: 'private',
-    goalIds: ['career'],
+    goalIds: ['career', 'business'],
     detail: {
       kind: 'post',
       text: 'my manager at the coffee shop is the worst, counting down the minutes till I quit',
@@ -185,7 +185,7 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
     category: 'mentions',
     risk: 'low',
     suggestedAction: 'keep',
-    goalIds: ['public-office'],
+    goalIds: ['public-office', 'athletics'],
     detail: {
       kind: 'post',
       text: 'Thanks to Jordan J. from the university for helping run the food drive!',
@@ -261,6 +261,28 @@ export const demoFootprintFindings: readonly DemoFootprintFinding[] = [
 // Findings from the accounts chosen for the scan, plus everything from the open web.
 export function findingsForAccounts(accountIds: readonly DemoAccountId[]) {
   return demoFootprintFindings.filter(finding => !finding.accountId || accountIds.includes(finding.accountId));
+}
+
+// The From filter: a scanned account, or 'web' for the open web.
+export type FindingSourceFilter = 'all' | DemoAccountId | 'web';
+
+export function findingSourceId(finding: DemoFootprintFinding): DemoAccountId | 'web' {
+  return finding.accountId ?? 'web';
+}
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Fixture dates look like "Mar 2021"; listings have none.
+function findingMonthIndex(finding: DemoFootprintFinding) {
+  if (finding.detail.kind !== 'post') return undefined;
+  const [month, year] = finding.detail.date.split(' ');
+  const monthIndex = months.indexOf(month);
+  return monthIndex < 0 || !year ? undefined : Number(year) * 12 + monthIndex;
+}
+
+// Sort by Newest: dated items newest first, undated listings at the end.
+export function sortFindingsByNewest(findings: readonly DemoFootprintFinding[]) {
+  return [...findings].sort((a, b) => (findingMonthIndex(b) ?? -1) - (findingMonthIndex(a) ?? -1));
 }
 
 // Card meta line, e.g. "Your post · @jordan.advocates · Mar 2021" or "Data directory · PeopleFinder".
