@@ -7,20 +7,21 @@ import type { Tab } from '../components/BottomTabs';
 import { RiskBadge } from '../components/RiskBadge';
 import { TextButton } from '../components/TextButton';
 import { Toggle } from '../components/Toggle';
-import { findingFilters, findingSourceLine } from '../data/demoFootprintFindings';
+import { findingFilters, findingSourceId, findingSourceLine, sortFindingsByNewest } from '../data/demoFootprintFindings';
+import type { FindingSourceFilter } from '../data/demoFootprintFindings';
 import { activeFootprintGoalIds, findingInGoalView, groupFindingsByPriority } from '../data/footprintGoals';
 import { demoScan } from '../data/demoScan';
 import { findingActions, isFixedResolution, resolutionLabels } from '../data/findingActions';
 import { screenSubtitles } from '../data/plainLanguage';
 import { theme } from '../theme';
-import type { DemoFootprintFinding, FindingFilter, FindingRisk, Resolution, ResolutionNotice } from '../types/footprint';
+import type { DemoAccountId, DemoFootprintFinding, FindingFilter, FindingRisk, Resolution, ResolutionNotice } from '../types/footprint';
 import type { GoalId } from '../types/lens';
 
 type Props = {
   // Already limited to the scanned accounts plus the open web.
   findings: readonly DemoFootprintFinding[];
-  // Handles of the accounts chosen for the scan, shown in the header.
-  scannedAccounts: readonly string[];
+  // Accounts chosen for the scan, shown in the header and the From filter.
+  scannedAccounts: readonly { id: DemoAccountId; handle: string }[];
   resolutions: Readonly<Record<string, Resolution>>;
   notice: ResolutionNotice | null;
   // Saved Lens goals; null means no Lens yet, so matches use the preset demo goals.
@@ -28,6 +29,8 @@ type Props = {
   availableTabs: readonly Tab[];
   onTabPress: (tab: Tab) => void;
   onChooseAccounts: () => void;
+  // Runs the demo scan again with the same accounts.
+  onRescan: () => void;
   onOpenFinding: (findingId: string) => void;
   onUndo: () => void;
   onShowProgress: () => void;
@@ -35,6 +38,49 @@ type Props = {
 };
 
 const risks: readonly FindingRisk[] = ['high', 'medium', 'low'];
+
+type SortOrder = 'risk' | 'newest';
+
+const sortOptions: readonly { id: SortOrder; label: string }[] = [
+  { id: 'risk', label: 'Risk' },
+  { id: 'newest', label: 'Newest' },
+];
+
+// One labeled row of single-choice chips. Show, From and Sort by each get their own
+// row, so it's clear which chips belong together (DP5 fix: filters looked like one group).
+function FilterRow<T extends string>({
+  label, options, value, onChange,
+}: {
+  label: string;
+  options: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <>
+      <Text style={styles.filterLabel}>{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.filters}>
+        {options.map(option => (
+          <Pressable
+            key={option.id}
+            accessibilityRole="radio"
+            accessibilityLabel={`${label}: ${option.label}`}
+            accessibilityState={{ checked: value === option.id }}
+            hitSlop={{ top: 4, bottom: 4 }}
+            onPress={() => onChange(option.id)}
+            style={({ pressed }) => [
+              styles.chip,
+              value === option.id && styles.selectedChip,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={[styles.chipLabel, value === option.id && styles.selectedChipLabel]}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
+}
 
 const riskStripes: Record<FindingRisk, string> = {
   high: theme.colors.highDot,
@@ -79,7 +125,8 @@ function FindingCard({ finding, onPress }: { finding: DemoFootprintFinding; onPr
 
 // Footprint - 5: user-provided screenshot plus previously retrieved Figma geometry.
 // Footprint - 9 and 13: resolved items leave the list, with Undo and a Resolved section.
-// Open items are grouped by risk (Fix first, Worth a look, Low priority) to cut clutter.
+// Open items are grouped by risk (Fix first, Worth a look, Low priority) to cut clutter;
+// Sort by Newest shows one list by date instead.
 // Goal matching compares saved Lens goals with static fixture tags; there is no analysis.
 export function FootprintResultsScreen({
   findings,
@@ -90,6 +137,7 @@ export function FootprintResultsScreen({
   availableTabs,
   onTabPress,
   onChooseAccounts,
+  onRescan,
   onOpenFinding,
   onUndo,
   onShowProgress,
@@ -97,21 +145,37 @@ export function FootprintResultsScreen({
 }: Props) {
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<FindingFilter>('all');
+  const [source, setSource] = useState<FindingSourceFilter>('all');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('risk');
   const [matchesGoalsOnly, setMatchesGoalsOnly] = useState(true);
   const [showResolved, setShowResolved] = useState(false);
   const [showLowPriority, setShowLowPriority] = useState(false);
   const usingPresetGoals = !lensGoalIds || lensGoalIds.length === 0;
   const goalIds = activeFootprintGoalIds(lensGoalIds);
-  const inCategory = findings.filter(finding => category === 'all' || finding.category === category);
-  const filteredFindings = inCategory.filter(finding => !matchesGoalsOnly || findingInGoalView(finding, goalIds));
+  const sourceOptions: readonly { id: FindingSourceFilter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    ...scannedAccounts.map(account => ({ id: account.id, label: account.handle })),
+    { id: 'web', label: 'Open web' },
+  ];
+  // A rescan with other accounts can drop the chosen account; fall back to All.
+  const activeSource = sourceOptions.some(option => option.id === source) ? source : 'all';
+  const inFilters = findings.filter(finding =>
+    (category === 'all' || finding.category === category)
+    && (activeSource === 'all' || findingSourceId(finding) === activeSource),
+  );
+  const filteredFindings = inFilters.filter(finding => !matchesGoalsOnly || findingInGoalView(finding, goalIds));
   const visibleFindings = filteredFindings.filter(finding => !resolutions[finding.id]);
   const resolvedFindings = filteredFindings.filter(finding => resolutions[finding.id]);
   // Open items the goal toggle is hiding, so the list can say so (DP5 fix).
-  const hiddenByGoals = inCategory.filter(finding => !resolutions[finding.id]).length - visibleFindings.length;
+  const hiddenByGoals = inFilters.filter(finding => !resolutions[finding.id]).length - visibleFindings.length;
   const fixedCount = resolvedFindings.filter(finding => isFixedResolution(resolutions[finding.id])).length;
   const reviewedCount = resolvedFindings.length - fixedCount;
-  const groups = groupFindingsByPriority(visibleFindings);
-  const scannedLabel = scannedAccounts.length > 0 ? `${scannedAccounts.join(', ')} and the open web` : 'the open web';
+  const groups = sortOrder === 'risk'
+    ? groupFindingsByPriority(visibleFindings)
+    : [{ risk: 'newest' as const, title: 'Newest first', findings: sortFindingsByNewest(visibleFindings) }];
+  const scannedLabel = scannedAccounts.length > 0
+    ? `${scannedAccounts.map(account => account.handle).join(', ')} and the open web`
+    : 'the open web';
 
   return (
     <View style={styles.screen}>
@@ -119,7 +183,10 @@ export function FootprintResultsScreen({
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 48) + 14 }]}>
         <Text accessibilityRole="header" style={styles.title}>Footprint</Text>
         <Text style={styles.plainSubtitle}>{screenSubtitles.footprintResults}</Text>
-        <Text style={styles.subtitle}>Demo · Scanned just now · {demoScan.postCount.toLocaleString('en-US')} posts</Text>
+        <View style={styles.scanRow}>
+          <Text style={styles.scanText}>Demo · Scanned just now · {demoScan.postCount.toLocaleString('en-US')} posts ·</Text>
+          <TextButton label="Rescan" accessibilityLabel="Rescan the same accounts" compact onPress={onRescan} />
+        </View>
         <Text style={styles.subtitle}>From {scannedLabel}</Text>
       </View>
 
@@ -153,26 +220,9 @@ export function FootprintResultsScreen({
           )}
         </View>
 
-        <Text style={styles.filterLabel}>Show</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Finding category" style={styles.filters}>
-          {findingFilters.map(filter => (
-            <Pressable
-              key={filter.id}
-              accessibilityRole="radio"
-              accessibilityLabel={`Filter: ${filter.label}`}
-              accessibilityState={{ checked: category === filter.id }}
-              hitSlop={{ top: 4, bottom: 4 }}
-              onPress={() => setCategory(filter.id)}
-              style={({ pressed }) => [
-                styles.chip,
-                category === filter.id && styles.selectedChip,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={[styles.chipLabel, category === filter.id && styles.selectedChipLabel]}>{filter.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <FilterRow label="Show" options={findingFilters} value={category} onChange={setCategory} />
+        <FilterRow label="From" options={sourceOptions} value={activeSource} onChange={setSource} />
+        <FilterRow label="Sort by" options={sortOptions} value={sortOrder} onChange={setSortOrder} />
 
         {usingPresetGoals && (
           <View style={styles.lensPrompt}>
@@ -303,6 +353,8 @@ const styles = StyleSheet.create({
   title: { color: theme.colors.ink, ...theme.type.title },
   plainSubtitle: { marginTop: theme.space.xs, color: theme.colors.ink, ...theme.type.small },
   subtitle: { marginTop: theme.space.xs, color: theme.colors.ink600, ...theme.type.small },
+  scanRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: theme.space.xs, marginTop: theme.space.xs },
+  scanText: { color: theme.colors.ink600, ...theme.type.small },
   content: { paddingHorizontal: theme.space.lg, paddingBottom: theme.space.xl },
   summary: { paddingHorizontal: theme.space.lg, paddingVertical: theme.space.md, borderWidth: 1, borderColor: theme.colors.accountBorder, borderRadius: theme.radius.card, backgroundColor: theme.colors.surface },
   sectionTitle: { color: theme.colors.ink, fontSize: 15, fontWeight: '600', lineHeight: 20 },

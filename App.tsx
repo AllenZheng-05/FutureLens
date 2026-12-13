@@ -150,9 +150,9 @@ export default function App() {
   const selectedFinding = demoFootprintFindings.find(finding => finding.id === selectedFindingId);
   // Results only include findings from the scanned accounts (plus the open web).
   const scannedFindings = findingsForAccounts(scanAccountIds);
-  const scannedAccountHandles = demoAccounts
+  const scannedAccounts = demoAccounts
     .filter(account => scanAccountIds.includes(account.id))
-    .map(account => account.subtitle);
+    .map(account => ({ id: account.id, handle: account.subtitle }));
   // True when a saved Lens exists and the choices opened from Edit differ from it (L7).
   // Compared by value; IDs keep option order, so equal choices serialize the same.
   const hasUnsavedLensChanges = savedLens !== null
@@ -640,13 +640,17 @@ export default function App() {
         >
           <FootprintResultsScreen
             findings={scannedFindings}
-            scannedAccounts={scannedAccountHandles}
+            scannedAccounts={scannedAccounts}
             resolutions={resolutions}
             notice={resolutionNotice}
             lensGoalIds={savedLens?.goalIds ?? null}
             availableTabs={availableTabs}
             onTabPress={changeTab}
             onChooseAccounts={leaveResultsForAccounts}
+            onRescan={() => {
+              setResolutionNotice(null);
+              startDemoScan({ accountIds: scanAccountIds, access: 'read-only' });
+            }}
             onOpenFinding={openFinding}
             onUndo={undoResolution}
             onShowProgress={() => {
